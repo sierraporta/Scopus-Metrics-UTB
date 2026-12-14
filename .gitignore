@@ -1,0 +1,8 @@
+# Capa interna de docentes (nombres, H-index, listados de trabajo): nunca publicar
+interno/
+# Lista de planta y salida por docente de líneas de investigación
+Base de Datos Scopus*.xlsx
+lineas_investigacion/lineas_investigacion.xlsx
+# Auxiliares
+.DS_Store
+__pycache__/

@@ -24,17 +24,14 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 # ─── CONFIGURACIÓN ────────────────────────────────────────────────────────────
-BASE_DIR         = pathlib.Path(__file__).parent
-FACULTY_XLSX     = BASE_DIR / "Base de Datos Scopus 2025.xlsx"
+BASE_DIR         = pathlib.Path(__file__).parent          # carpeta lineas_investigacion/
+DATA_DIR         = BASE_DIR.parent                        # carpeta raíz (export de Scopus y lista de planta)
+FACULTY_XLSX     = DATA_DIR / "Base de Datos Scopus 2025.xlsx"
 LINEAS_XLSX      = BASE_DIR / "Book_GIUTB.xlsx"
 OUT_XLSX         = BASE_DIR / "lineas_investigacion.xlsx"
 
-# Toma el export más reciente (mismo criterio que build_dashboard.py)
-def _scopus_date(p):
-    m = re.search(r"scopus_export_(\w+ \d+-\d+)", p.name)
-    return m.group(1) if m else ""
-
-_candidates = sorted(BASE_DIR.glob("scopus_export_*.csv"), key=_scopus_date)
+# Export por afiliación UTB: exports/utb/ (el más reciente por fecha de modificación)
+_candidates = sorted((DATA_DIR / "exports" / "utb").glob("*.csv"), key=lambda p: p.stat().st_mtime)
 SCOPUS_CSV = _candidates[-1] if _candidates else None
 
 START_YEAR   = 2020    # publicaciones desde este año
@@ -97,7 +94,7 @@ print(f"   {len(faculty_ids)} docentes con ID Scopus")
 
 # ─── 2. CARGAR SCOPUS CSV ─────────────────────────────────────────────────────
 if SCOPUS_CSV is None:
-    raise FileNotFoundError("No se encontró ningún archivo scopus_export_*.csv en la carpeta.")
+    raise FileNotFoundError("No se encontró ningún CSV en exports/utb/.")
 print(f"📂  Cargando export Scopus: {SCOPUS_CSV.name}")
 df = pd.read_csv(SCOPUS_CSV, encoding="utf-8-sig")
 
@@ -166,6 +163,9 @@ print(f"   {len(papers_df)} filas papel×docente ({papers_df['EID'].nunique()} p
 # ─── 4. CARGAR LÍNEAS DE INVESTIGACIÓN ────────────────────────────────────────
 print("📂  Cargando líneas de investigación...")
 li = pd.read_excel(LINEAS_XLSX)
+if "Codigo" in li.columns:            # el libro ahora trae el código GrupLAC como primera columna
+    li = li.drop(columns=["Codigo"])
+li = li.iloc[:, :3]
 li.columns = ["Grupo", "Clasificacion", "Linea"]
 li = li.dropna(subset=["Linea"]).copy()
 li["Linea"]         = li["Linea"].astype(str).str.strip()
