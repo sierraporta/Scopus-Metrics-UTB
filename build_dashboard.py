@@ -2,27 +2,24 @@
 """
 build_dashboard.py
 ==================
-Genera dos salidas a partir de exports de Scopus:
+Genera index.html, una sola página con todos los indicadores, a partir de exports de Scopus.
+Los filtros de años y de docentes recalculan TODAS las secciones en el navegador.
 
-  1. index.html (PÚBLICO) — producción institucional de la UTB, medida por AFILIACIÓN.
-     No depende de ninguna lista de docentes. Entradas:
-       - scopus_export_<fecha>.csv  export por afiliación UTB (el más reciente)
-       - scopus_auid_<fecha>.csv    (opcional) export por AU-ID de la planta; se une al anterior
-                                    y recupera documentos con afiliación mal escrita
-       - scimagojr 2025.csv y CiteScore 2025.xlsx para cuartiles y áreas
-     Un documento es producción UTB si Scopus lo devolvió por afiliación UTB o si alguna
-     afiliación del registro menciona a la UTB (tolera erratas; excluye "Simón Bolívar").
+Entradas:
+  - exports/utb/*.csv      export por afiliación UTB (se usa el más reciente)
+  - exports/authors/*.csv  exports por AU-ID de la planta (se unen al anterior y recuperan
+                           documentos con la afiliación mal escrita)
+  - scimagojr 2025.csv y CiteScore 2025.xlsx  cuartiles y áreas
+  - Base de Datos Scopus 2025.xlsx  lista de planta con ID de Scopus (docentes). Si falta,
+                           la página se genera sin la sección ni el filtro de docentes.
 
-  2. docentes.html (se publica con tu push; GitHub Actions no la regenera) — H-index, CNA, IRC, pivot y categorías de
-     categorías por H-index por docente. Requiere "Base de Datos Scopus 2025.xlsx" (lista de planta
-     con ID de Scopus). Se omite con PUBLIC_BUILD=1 (p. ej. en GitHub Actions) o si falta la lista.
-     También genera interno/autores_pivot_cuartiles.xlsx.
+Un documento es producción UTB si Scopus lo devolvió por afiliación UTB o si alguna afiliación
+del registro menciona a la UTB (tolera erratas; excluye "Simón Bolívar").
 
-También escribe tables.xlsx (listado de documentos UTB y resúmenes por año).
+Salidas: index.html y tables.xlsx (se publican) e interno/autores_pivot_cuartiles.xlsx (interno).
 
 Ejecutar desde la carpeta ScriptScopusDef:
-    python3 build_dashboard.py              # genera todo (capa interna incluida)
-    PUBLIC_BUILD=1 python3 build_dashboard.py   # solo la capa pública
+    python3 build_dashboard.py
 """
 import pandas as pd
 import numpy as np
@@ -71,17 +68,16 @@ DOC_TYPES     = ["Article", "Conference", "Review", "Other"]
 QUARTILES     = ["Q1", "Q2", "Q3", "Q4", "No Q"]
 
 import os
-# La capa de DOCENTES (H-index, rankings) necesita la lista de planta y es INTERNA.
-# Con PUBLIC_BUILD=1 (p. ej. en GitHub Actions) o sin el archivo de planta, solo se genera
-# la capa institucional (index.html), que depende únicamente de la afiliación.
-HAS_ROSTER = FACULTY_XLSX.exists() and os.environ.get("PUBLIC_BUILD", "") != "1"
-INTERNAL_DIR = BASE_DIR / "interno"   # salida de la capa de docentes (no se publica)
+# La sección de DOCENTES (H-index, rankings, filtro de docentes) necesita la lista de planta.
+# Sin ese archivo la página se genera igual, solo con la parte institucional.
+HAS_ROSTER = FACULTY_XLSX.exists()
+INTERNAL_DIR = BASE_DIR / "interno"   # salidas de trabajo que no se publican (pivot Excel)
 
 if SCOPUS_CSV is None:
     raise FileNotFoundError("No se encontró el export por afiliación: coloca un CSV en exports/utb/.")
 print(f"📂  Export por afiliación (exports/utb): {SCOPUS_CSV.name}")
 print(f"📂  Exports por AU-ID (exports/authors): {len(AUID_CSVS)} archivo(s)")
-print(f"👥  Capa de docentes: {'ACTIVADA' if HAS_ROSTER else 'desactivada (build público o sin lista de planta)'}")
+print(f"👥  Sección de docentes: {'ACTIVADA' if HAS_ROSTER else 'desactivada (no se encontró la lista de planta)'}")
 
 # ─── HELPERS ──────────────────────────────────────────────────────────────────
 _LOWER_ES = {"de","del","la","el","las","los","y","e","a","con","en","o","por","para","al"}
@@ -123,10 +119,9 @@ def _split_sc(s):
 
 def _parse_author_entry(entry):
     if not entry or (isinstance(entry, float) and np.isnan(entry)): return None, None
-    parts = [p.strip() for p in str(entry).split(",", 2)]
-    if len(parts) >= 2:
-        return parts[0] + ", " + parts[1], parts[2] if len(parts) > 2 else ""
-    return entry, ""
+    # Formato de Scopus: "Apellido I., Afiliación, País"; el nombre es lo anterior a la primera coma
+    parts = [p.strip() for p in str(entry).split(",", 1)]
+    return parts[0], (parts[1] if len(parts) > 1 else "")
 
 def safe_int(x):
     try: return int(x)
@@ -400,8 +395,6 @@ eid_utb_authors_impact = _auth_tmp
 
 # UTB unique papers for area expansion
 utb_eids = set(school_papers["EID"].unique())
-unique_utb = df[df["EID"].isin(utb_eids)][["EID","Year","doc_type3","ISSN","quartile"]
-    if "quartile" in df.columns else ["EID","Year","doc_type3","ISSN"]].drop_duplicates("EID").copy()
 # Build EID → areas mapping from original df (via Scimago and CiteScore ISSN lookup)
 eid_to_areas = {}       # Scimago areas
 eid_to_areas_cs = {}    # CiteScore sub-subject areas
@@ -414,273 +407,19 @@ for _, r in df[df["EID"].isin(utb_eids)].iterrows():
     eid_to_areas[r["EID"]]    = areas_sci if areas_sci else ["Sin clasificar"]
     eid_to_areas_cs[r["EID"]] = areas_cs  if areas_cs  else ["Sin clasificar"]
 
-# utb_q with both quartile columns
-utb_q = school_papers[["EID","Year","doc_type3","quartile","quartile_cs"]].drop_duplicates("EID")
-
-# Build area_papers (Scimago) and area_papers_cs (CiteScore)
-def _build_area_papers(utq, eid_areas_map, q_col):
-    rows = []
-    for _, r in utq.iterrows():
-        for area in eid_areas_map.get(r["EID"], ["Sin clasificar"]):
-            rows.append({"EID":r["EID"],"Year":r["Year"],
-                         "doc_type3":r["doc_type3"],"quartile":r[q_col],
-                         "area":area})
-    return (pd.DataFrame(rows) if rows
-            else pd.DataFrame(columns=["EID","Year","doc_type3","quartile","area"]))
-
-area_papers    = _build_area_papers(utb_q, eid_to_areas,    "quartile")
-area_papers_cs = _build_area_papers(utb_q, eid_to_areas_cs, "quartile_cs")
-
 years_list = sorted(df["Year"].unique().tolist())
-year_sels  = ["ALL"] + [str(y) for y in years_list]
 print(f"  Producción UTB (por afiliación): {inst_papers['EID'].nunique()} documentos únicos; "
       f"{utb_author_rows['author_id'].nunique()} autores con afiliación UTB")
 if HAS_ROSTER:
     print(f"  Capa de docentes: {author_papers['EID'].nunique()} documentos UTB y "
           f"{author_papers_all['EID'].nunique()} (cualquier afiliación) de {author_papers_all['author_id'].nunique()} docentes")
 
-# ─── AGGREGATION HELPERS ──────────────────────────────────────────────────────
-def filter_year(df_in, ys):
-    if ys == "ALL": return df_in
-    return df_in[df_in["Year"] == int(ys)]
-
+# ─── HELPERS DE CUARTIL ───────────────────────────────────────────────────────
 def _use_cs(df_in):
-    """Return a copy with quartile_cs as the active 'quartile' column (for CiteScore mode)."""
+    """Copia con quartile_cs como columna 'quartile' (modo CiteScore) para tables.xlsx."""
     if "quartile_cs" not in df_in.columns:
         return df_in
     return df_in.drop(columns=["quartile"]).rename(columns={"quartile_cs":"quartile"})
-
-def doc_type_counts(base):
-    return {dt: int(base[base["doc_type3"]==dt]["EID"].nunique()) for dt in DOC_TYPES}
-
-def quartile_counts(base):
-    # Any doc (any type) whose ISSN matched Scimago gets its quartile counted
-    return {q: int(base[base["quartile"]==q]["EID"].nunique()) for q in QUARTILES}
-
-def kpis(base_ap, base_sp=None):
-    n_docs    = int(base_ap["EID"].nunique())
-    arts      = base_ap[base_ap["doc_type3"]=="Article"]
-    n_arts    = int(arts["EID"].nunique())
-    # Quality metrics: any doc whose ISSN matched Scimago (not just Articles)
-    indexed   = base_ap[base_ap["quartile"]!="No Q"]
-    q1        = int(indexed[indexed["quartile"]=="Q1"]["EID"].nunique())
-    q1q2      = int(indexed[indexed["quartile"].isin(["Q1","Q2"])]["EID"].nunique())
-    has_q     = int(indexed["EID"].nunique())
-    avg_sjr   = round(float(indexed[indexed["sjr"]>0]["sjr"].mean()),3) if indexed[indexed["sjr"]>0].shape[0]>0 else 0
-    pct_q1    = round(q1/has_q*100,1)   if has_q > 0 else 0
-    pct_q1q2  = round(q1q2/has_q*100,1) if has_q > 0 else 0
-    n_authors = int(utb_author_rows[utb_author_rows["EID"].isin(base_ap["EID"])]["author_id"].nunique())
-    return dict(n_docs=n_docs, n_articles=n_arts, n_authors=n_authors,
-                q1=q1, q1q2=q1q2, has_q=has_q,
-                pct_q1=pct_q1, pct_q1q2=pct_q1q2, avg_sjr=avg_sjr)
-
-def schools_data(base_ap, base_sp):
-    tot = (base_sp[["EID","ESCUELA"]].drop_duplicates()
-           .groupby("ESCUELA").size().reset_index(name="total")
-           .sort_values("total", ascending=False))
-    top = tot.head(TOP_SCHOOLS)["ESCUELA"].tolist()
-    rows = []
-    for esc in top:
-        sub = base_sp[base_sp["ESCUELA"]==esc]
-        art = sub[sub["doc_type3"]=="Article"]
-        row = {"name": esc, "total": int(sub["EID"].nunique())}
-        for dt in DOC_TYPES:
-            row[dt] = int(sub[sub["doc_type3"]==dt]["EID"].nunique())
-        # Quartile counts: any doc (any type) whose ISSN matched Scimago
-        indexed = sub[sub["quartile"]!="No Q"]
-        for q in ["Q1","Q2","Q3","Q4"]:
-            row[q] = int(indexed[indexed["quartile"]==q]["EID"].nunique())
-        row["No Q"] = int(sub[sub["quartile"]=="No Q"]["EID"].nunique())
-        has_q = sum(row[q] for q in ["Q1","Q2","Q3","Q4"])
-        row["pct_q1"] = round(row["Q1"]/has_q*100, 1) if has_q > 0 else 0
-        rows.append(row)
-    return rows
-
-def authors_data(base_ap, ap_all=None):
-    """base_ap = papers con afiliación UTB (producción). ap_all = todos los papers de la
-    planta, cualquier afiliación: se usa SOLO para H-index, CNA e IRC."""
-    if ap_all is None: ap_all = base_ap
-    CURR_YEAR = pd.Timestamp.now().year
-    # Pre-compute IRC median cites per (year, doc_type3) across the corpus (todas las afiliaciones)
-    _sp_uniq = ap_all.drop_duplicates("EID")[["EID","Year","doc_type3"]].copy()
-    _sp_uniq["cites"] = _sp_uniq["EID"].map(lambda e: int(eid_cited_by.get(e, 0)))
-    _irc_med = (_sp_uniq.groupby(["Year","doc_type3"])["cites"]
-                .median().to_dict())   # (year, doc_type3) → float
-    tot = (base_ap.drop_duplicates(["EID","author_id"])
-           .groupby(["author_id","DOCENTE","ESCUELA"])["EID"].nunique()
-           .reset_index(name="total")
-           .sort_values("total", ascending=False)
-           .head(TOP_AUTHORS))
-    rows = []
-    for _, r in tot.iterrows():
-        sub     = base_ap[base_ap["author_id"]==r["author_id"]].drop_duplicates("EID")
-        indexed = sub[sub["quartile"]!="No Q"]  # any type with Scimago match
-        row = {"name": r["DOCENTE"], "school": r["ESCUELA"],
-               "scopus_id": r["author_id"], "total": int(r["total"])}
-        for dt in DOC_TYPES:
-            row[dt] = int(sub[sub["doc_type3"]==dt].shape[0])
-        for q in ["Q1","Q2","Q3","Q4"]:
-            row[q] = int(indexed[indexed["quartile"]==q].shape[0])
-        row["No Q"] = int(sub[sub["quartile"]=="No Q"].shape[0])
-        has_q = sum(row[q] for q in ["Q1","Q2","Q3","Q4"])
-        row["pct_q1"] = round(row["Q1"]/has_q*100,1) if has_q>0 else 0
-        # H-index: ALL papers (any type/quartile) sorted by citations desc
-        # (same convention as Scopus / Investigaciones: includes conference papers and No Q)
-        sub_all = ap_all[ap_all["author_id"]==r["author_id"]].drop_duplicates("EID")
-        row["total_all"] = int(sub_all.shape[0])
-        all_eids = sub_all["EID"].unique()
-        cites_s = sorted([int(eid_cited_by.get(e,0)) for e in all_eids], reverse=True)
-        row["h_index"] = sum(1 for i,c in enumerate(cites_s,1) if c>=i)
-        # CNA: promedio de citas / (año_actual - año_pub + 1)
-        # IRC: promedio de citas / mediana(citas mismo año+tipo en el corpus)
-        cna_vals, irc_vals = [], []
-        for _, pr in sub_all.iterrows():
-            eid   = pr["EID"]
-            yr    = int(pr["Year"]) if pd.notna(pr.get("Year")) else CURR_YEAR
-            dt3   = pr.get("doc_type3", "")
-            cites = int(eid_cited_by.get(eid, 0))
-            age   = max(1, CURR_YEAR - yr + 1)
-            cna_vals.append(cites / age)
-            med = _irc_med.get((yr, dt3), 1.0)
-            irc_vals.append(cites / max(1.0, float(med)))
-        row["cna"] = round(float(np.mean(cna_vals)), 3) if cna_vals else 0.0
-        row["irc"] = round(float(np.mean(irc_vals)), 3) if irc_vals else 0.0
-        rows.append(row)
-    return rows
-
-def pairs_data(base_ap):
-    pfac = base_ap[["EID","Year","author_id"]].drop_duplicates()
-    pair_rows = []
-    for eid, g in pfac.groupby("EID"):
-        ids = sorted(set(g["author_id"].astype(str).tolist()))
-        if len(ids) < 2: continue
-        for a, b in combinations(ids, 2):
-            pair_rows.append((a, b, eid))
-    if not pair_rows:
-        return []
-    pairdf = pd.DataFrame(pair_rows, columns=["a","b","EID"])
-    counts = (pairdf.groupby(["a","b"])
-              .agg(n=("EID","nunique"))
-              .reset_index()
-              .sort_values("n", ascending=False)
-              .head(TOP_PAIRS))
-    rows = []
-    for _, r in counts.iterrows():
-        na = name_map.get(r["a"], r["a"])
-        nb = name_map.get(r["b"], r["b"])
-        rows.append({"pair": f"{na} — {nb}", "a": na, "b": nb, "n": int(r["n"])})
-    return rows
-
-def areas_data(area_sub):
-    """Top areas by article count, with quartile breakdown. Each paper can appear in multiple areas."""
-    art_sub = area_sub[area_sub["doc_type3"] == "Article"]
-    if art_sub.empty:
-        return []
-    tot = (art_sub.groupby("area")["EID"].nunique()
-           .reset_index(name="total")
-           .sort_values("total", ascending=False)
-           .head(TOP_AREAS))
-    rows = []
-    for _, r in tot.iterrows():
-        sub = art_sub[art_sub["area"] == r["area"]]
-        row = {"name": r["area"], "total": int(r["total"])}
-        for q in QUARTILES:
-            row[q] = int(sub[sub["quartile"]==q]["EID"].nunique())
-        has_q = sum(row[q] for q in ["Q1","Q2","Q3","Q4"])
-        row["pct_q1"] = round(row["Q1"] / has_q * 100, 1) if has_q > 0 else 0
-        rows.append(row)
-    return rows
-
-def areas_by_school_data(area_sub, sp_sub, n=10):
-    """Top N areas broken down by school (% within each school's total papers)."""
-    art_sub = area_sub[area_sub["doc_type3"] == "Article"]
-    if art_sub.empty or sp_sub.empty:
-        return {"top_areas": [], "schools": [], "data": {}}
-    eid_school = sp_sub[["EID","ESCUELA"]].drop_duplicates()
-    joined = art_sub.merge(eid_school, on="EID", how="left").dropna(subset=["ESCUELA"])
-    if joined.empty:
-        return {"top_areas": [], "schools": [], "data": {}}
-    top_areas = (joined.groupby("area")["EID"].nunique()
-                 .sort_values(ascending=False).head(n).index.tolist())
-    schools = sorted(sp_sub["ESCUELA"].unique().tolist())
-    data = {}
-    for sch in schools:
-        sch_art = joined[joined["ESCUELA"] == sch]
-        sch_total = max(int(sch_art["EID"].nunique()), 1)  # total articles in top areas (avoid /0)
-        data[sch] = {
-            "total": sch_total,
-            "areas": {area: round(int(sch_art[sch_art["area"]==area]["EID"].nunique()) / sch_total * 100, 1)
-                      for area in top_areas}
-        }
-    return {"top_areas": top_areas, "schools": schools, "data": data}
-
-def top_papers_data(sp_sub, n=15):
-    """Top N papers by citation count with metadata."""
-    rows = []
-    for _, r in sp_sub.drop_duplicates("EID").iterrows():
-        eid = r["EID"]
-        rows.append({
-            "title":       str(eid_title_full.get(eid,""))[:140],
-            "source":      str(eid_source_title.get(eid,""))[:70],
-            "year":        int(r["Year"]) if pd.notna(r.get("Year")) else 0,
-            "quartile":    r.get("quartile","No Q"),
-            "sjr":         float(r.get("sjr") or 0),
-            "cited_by":    int(eid_cited_by.get(eid,0)),
-            "authors_utb": "; ".join(eid_utb_authors_impact.get(eid,[]))[:120],
-            "doi":         eid_doi.get(eid,""),
-        })
-    rows.sort(key=lambda x: x["cited_by"], reverse=True)
-    return [r for r in rows[:n] if r["cited_by"] > 0] or rows[:n]
-
-def top_journals_data(sp_sub, n=15):
-    """Top N journals by paper count, with per-quartile breakdown."""
-    rows = []
-    for _, r in sp_sub.drop_duplicates("EID").iterrows():
-        eid = r["EID"]
-        src = str(eid_source_title.get(eid,"")) or "Sin fuente"
-        rows.append({"source": src, "quartile": r.get("quartile","No Q"),
-                     "cited_by": int(eid_cited_by.get(eid,0))})
-    if not rows: return []
-    jdf = pd.DataFrame(rows)
-    grp = (jdf.groupby("source")
-           .agg(total=("source","count"), cited_by_sum=("cited_by","sum"))
-           .reset_index().sort_values("total", ascending=False).head(n))
-    result = []
-    for _, jr in grp.iterrows():
-        src = jr["source"]
-        sub = jdf[jdf["source"]==src]
-        row = {"name": src[:65], "total": int(jr["total"]),
-               "cited_by": int(jr["cited_by_sum"])}
-        for q in ["Q1","Q2","Q3","Q4","No Q"]:
-            row[q] = int((sub["quartile"]==q).sum())
-        result.append(row)
-    return result
-
-def citations_by_q_data(sp_sub):
-    """Total citations per quartile bucket."""
-    result = {q: 0 for q in ["Q1","Q2","Q3","Q4","No Q"]}
-    for _, r in sp_sub.drop_duplicates("EID").iterrows():
-        cb = int(eid_cited_by.get(r["EID"],0))
-        q  = r.get("quartile","No Q")
-        result[q] = result.get(q,0) + cb
-    result["total"] = sum(result.values())
-    return result
-
-def impact_kpis_data(sp_sub):
-    """KPIs: total citations, avg, top paper."""
-    cited = [(r["EID"], int(eid_cited_by.get(r["EID"],0)))
-             for _, r in sp_sub.drop_duplicates("EID").iterrows()]
-    cited.sort(key=lambda x: x[1], reverse=True)
-    total = sum(c for _,c in cited)
-    n     = len(cited)
-    top_eid, top_cb = cited[0] if cited else ("",0)
-    return {
-        "total_citations":  total,
-        "avg_citations":    round(total/n, 1) if n else 0,
-        "top_paper_title":  str(eid_title_full.get(top_eid,""))[:90],
-        "top_paper_cited":  top_cb,
-        "n_papers":         n,
-    }
 
 def authors_pivot_data(q_col="quartile"):
     """
@@ -736,64 +475,7 @@ def authors_pivot_data(q_col="quartile"):
     for r in rows: del r["_grand_arts"]
     return rows
 
-def build_papers_index(q_col="quartile", ap_src=None, area_pap_src=None):
-    """Build paper-detail lookup tables for rich HTML tooltips.
-
-    Structure: {id: {"ALL": [...], "2022": [...], "2023": [...], ...}}
-    q_col selects which quartile column to use for sorting/labelling.
-    """
-    eid_info = (df[["EID","Title","Source title","DOI"]]
-                .drop_duplicates("EID")
-                .set_index("EID"))
-    Q_PRIO = {"Q1":0,"Q2":1,"Q3":2,"Q4":3,"No Q":4}
-
-    if area_pap_src is None: area_pap_src = area_papers
-
-    def _rows(grp, cap):
-        out = []
-        for _, r in grp.head(cap).iterrows():
-            t = str(r.get("Title","") or "").strip()
-            if len(t) > 120: t = t[:117] + "…"
-            doi_raw = str(r.get("DOI","") or "").strip()
-            doi = doi_raw if doi_raw not in ("nan","") else ""
-            out.append({"t":t,
-                        "j":str(r.get("Source title","") or "").strip(),
-                        "y":int(r["Year"]),
-                        "q":str(r["quartile"]),
-                        "d":doi})
-        return out
-
-    # ── papers_by_author ─────────────────────────────────────────
-    papers_by_author = {}
-    if ap_src is not None and len(ap_src):
-        ap = ap_src.drop_duplicates(["EID","author_id"]).copy()
-        if q_col != "quartile" and q_col in ap.columns:
-            ap = ap.drop(columns=["quartile"]).rename(columns={q_col:"quartile"})
-        ap = ap.join(eid_info, on="EID", how="left")
-        ap["_q"] = ap["quartile"].map(Q_PRIO).fillna(4)
-        for aid, grp in ap.groupby("author_id"):
-            slot = {"ALL": _rows(grp.sort_values(["_q","Year"],
-                                                  ascending=[True,False]), 30)}
-            for yr, ygrp in grp.groupby("Year"):
-                slot[str(yr)] = _rows(ygrp.sort_values("_q"), 30)
-            papers_by_author[str(aid)] = slot
-
-    # ── papers_by_area ───────────────────────────────────────────
-    area_pap = area_pap_src.drop_duplicates(["EID","area"]).copy()
-    area_pap = area_pap.join(eid_info, on="EID", how="left")
-    area_pap["_q"] = area_pap["quartile"].map(Q_PRIO).fillna(4)
-    papers_by_area = {}
-    for area_name, grp in area_pap.groupby("area"):
-        slot = {"ALL": _rows(grp.sort_values(["_q","Year"],
-                                              ascending=[True,False]), 20)}
-        for yr, ygrp in grp.groupby("Year"):
-            slot[str(yr)] = _rows(ygrp.sort_values("_q"), 20)
-        papers_by_area[str(area_name)] = slot
-
-    return papers_by_author, papers_by_area
-
-# ─── BUILD TIMELINE (always all years, fixed) ─────────────────────────────────
-print("Computing timeline aggregations...")
+# ─── Serie anual de documentos por tipo (la usa tables.xlsx) ──────────────────
 timeline = []
 for y in years_list:
     sub = school_papers[school_papers["Year"]==y]
@@ -802,96 +484,56 @@ for y in years_list:
         row[dt] = int(sub[sub["doc_type3"]==dt]["EID"].nunique())
     timeline.append(row)
 
-# Quartile trend: any doc with Scimago match (not just Articles)
-q_trend    = []
-q_trend_cs = []
-for y in years_list:
-    sub   = school_papers[school_papers["Year"]==y]
-    sub_c = _use_cs(sub)
-    row   = {"year":str(y),"total":int(sub[sub["quartile"]!="No Q"]["EID"].nunique())}
-    row_c = {"year":str(y),"total":int(sub_c[sub_c["quartile"]!="No Q"]["EID"].nunique())}
-    for q in QUARTILES:
-        row[q]   = int(sub[sub["quartile"]==q]["EID"].nunique())
-        row_c[q] = int(sub_c[sub_c["quartile"]==q]["EID"].nunique())
-    q_trend.append(row)
-    q_trend_cs.append(row_c)
+# ─── PAYLOAD ÚNICO: un registro por documento; los agregados se calculan en el navegador ───
+# Así los filtros de año y de docentes recalculan TODA la página con los mismos datos.
+print("Building payload (documentos + docentes)...")
+_cols = ["EID","Year","doc_type3","quartile","quartile_cs","sjr"]
+_pool = [inst_papers[_cols]]
+if HAS_ROSTER:
+    _pool.append(author_papers_all[_cols])
+_pap = pd.concat(_pool).drop_duplicates("EID")
 
-# ─── BUILD BY-YEAR DATA (capa institucional: solo afiliación UTB) ─────────────
-print("Computing per-year slices (Scimago + CiteScore)...")
-by_year    = {}
-by_year_cs = {}
-for ys in year_sels:
-    sp_sub      = filter_year(school_papers, ys)      # = inst_papers
-    area_sub    = filter_year(area_papers,    ys)
-    area_sub_cs = filter_year(area_papers_cs, ys)
-    by_year[ys] = {
-        "kpis":             kpis(sp_sub),
-        "doc_types":        doc_type_counts(sp_sub),
-        "quartiles":        quartile_counts(sp_sub),
-        "areas":            areas_data(area_sub),
-        "top_papers":       top_papers_data(sp_sub),
-        "top_journals":     top_journals_data(sp_sub),
-        "citations_by_q":   citations_by_q_data(sp_sub),
-        "impact_kpis":      impact_kpis_data(sp_sub),
-    }
-    sp_cs = _use_cs(sp_sub)
-    by_year_cs[ys] = {
-        "kpis":             kpis(sp_cs),
-        "doc_types":        doc_type_counts(sp_cs),
-        "quartiles":        quartile_counts(sp_cs),
-        "areas":            areas_data(area_sub_cs),
-        "top_papers":       top_papers_data(sp_cs),
-        "top_journals":     top_journals_data(sp_cs),
-        "citations_by_q":   citations_by_q_data(sp_cs),
-        "impact_kpis":      impact_kpis_data(sp_cs),
+_AREA_SCI = sorted({a for l in eid_to_areas.values()    for a in l})
+_AREA_CS  = sorted({a for l in eid_to_areas_cs.values() for a in l})
+_ai_sci = {a: i for i, a in enumerate(_AREA_SCI)}
+_ai_cs  = {a: i for i, a in enumerate(_AREA_CS)}
+_AU_IDS = sorted(utb_author_rows["author_id"].unique().tolist())
+_au_ix  = {a: i for i, a in enumerate(_AU_IDS)}
+_eid_authors = {}
+for _e, _a in zip(utb_author_rows["EID"], utb_author_rows["author_id"]):
+    _eid_authors.setdefault(_e, []).append(_au_ix[_a])
+
+_papers = {}
+for _r in _pap.itertuples(index=False):
+    _e = _r.EID
+    _is_utb = bool(eid_utb_aff.get(_e, False))
+    _papers[str(_e)] = {
+        "y": int(_r.Year), "ty": str(_r.doc_type3),
+        "q": str(_r.quartile), "qc": str(_r.quartile_cs), "sjr": float(_r.sjr or 0),
+        "c": int(eid_cited_by.get(_e, 0)), "u": 1 if _is_utb else 0,
+        "t": str(eid_title_full.get(_e, ""))[:160], "s": str(eid_source_title.get(_e, ""))[:80],
+        "d": eid_doi.get(_e, ""),
+        "an": "; ".join(eid_utb_authors_impact.get(_e, []))[:120],
+        "ai": _eid_authors.get(_e, []),
+        "a":  [_ai_sci[x] for x in eid_to_areas.get(_e, [])],
+        "ac": [_ai_cs[x]  for x in eid_to_areas_cs.get(_e, [])],
     }
 
-# ─── FINAL PAYLOAD ────────────────────────────────────────────────────────────
 payload = {
-    "meta": {
-        "updated":    actu,
-        "start_year": START_YEAR,
-        "years":      year_sels,
-    },
-    "timeline":       timeline,      # doc-type counts (source-independent)
-    "quartile_trend": q_trend,       # Scimago
-    "cs_q_trend":     q_trend_cs,    # CiteScore
-    "by_year":        by_year,       # Scimago
-    "cs_by_year":     by_year_cs,    # CiteScore
+    "meta": {"updated": actu, "start_year": START_YEAR, "cur_year": int(pd.Timestamp.now().year),
+             "years": [str(y) for y in years_list], "top_areas": TOP_AREAS},
+    "areas_sci": _AREA_SCI, "areas_cs": _AREA_CS, "authors": _AU_IDS,
+    "papers": _papers, "prof": None,
 }
 
-print("Building papers index for tooltips (áreas)...")
-_, papers_by_area    = build_papers_index(q_col="quartile",    area_pap_src=area_papers)
-_, papers_by_area_cs = build_papers_index(q_col="quartile_cs", area_pap_src=area_papers_cs)
-payload["papers_by_area"]    = papers_by_area
-payload["cs_papers_by_area"] = papers_by_area_cs
-print(f"  Índice de áreas: {len(papers_by_area)} (Scimago), {len(papers_by_area_cs)} (CiteScore)")
-print("Data payload ready.")
-
-# ─── CAPA DE DOCENTES (INTERNA): pivot para Excel + payload de docentes.html ────
+# ─── CAPA DE DOCENTES: pivot para Excel + docentes del payload ────────────────
 authors_pivot = authors_pivot_cs = []
-payload_doc = None
 if HAS_ROSTER:
     print("Building authors pivot (Scimago / CiteScore)...")
     authors_pivot    = authors_pivot_data(q_col="quartile")
     authors_pivot_cs = authors_pivot_data(q_col="quartile_cs")
     print(f"  Pivot: {len(authors_pivot)} docentes × {len(years_list)} años")
-
-    # Todos los documentos de la planta (cualquier afiliación), con bandera de afiliación UTB
     _ap_all = author_papers_all.drop_duplicates(["EID","author_id"])
-    _pap_u  = _ap_all.drop_duplicates("EID")
-    _doc_papers = {}
-    for _, _r in _pap_u.iterrows():
-        _e = _r["EID"]
-        _doc_papers[str(_e)] = {
-            "y":  int(_r["Year"]), "ty": str(_r["doc_type3"]),
-            "q":  str(_r["quartile"]), "qc": str(_r["quartile_cs"]),
-            "c":  int(eid_cited_by.get(_e, 0)),
-            "u":  1 if eid_utb_aff.get(_e, False) else 0,
-            "t":  str(eid_title_full.get(_e, ""))[:160],
-            "s":  str(eid_source_title.get(_e, ""))[:80],
-            "d":  eid_doi.get(_e, ""),
-        }
     _prof_eids = {}
     for _aid, _g in _ap_all.groupby("author_id"):
         _prof_eids[str(_aid)] = [str(x) for x in _g["EID"]]
@@ -901,16 +543,9 @@ if HAS_ROSTER:
         if _aid in _prof_eids:
             _profs.append({"id": _aid, "name": _fr["DOCENTE"], "school": _fr["ESCUELA"]})
     _profs.sort(key=lambda x: x["name"])
-    # Medianas de referencia para el IRC: (año|tipo) sobre los documentos de la planta, por modo de afiliación
-    def _medians(frame):
-        t = frame.copy(); t["c"] = t["EID"].map(lambda e: int(eid_cited_by.get(e, 0)))
-        return {f"{int(y)}|{ty}": float(g["c"].median()) for (y, ty), g in t.groupby(["Year","doc_type3"])}
-    _med = {"all": _medians(_pap_u),
-            "utb": _medians(_pap_u[_pap_u["EID"].map(lambda e: bool(eid_utb_aff.get(e, False)))])}
-    payload_doc = {"actu": str(actu), "start_year": START_YEAR, "cur_year": int(pd.Timestamp.now().year),
-                   "years": [str(y) for y in years_list], "professors": _profs,
-                   "papers": _doc_papers, "prof_papers": _prof_eids, "med": _med}
-    print(f"  docentes.html payload: {len(_profs)} docentes, {len(_doc_papers)} documentos")
+    payload["prof"] = {"professors": _profs, "prof_papers": _prof_eids}
+    print(f"  docentes: {len(_profs)} · documentos del payload: {len(_papers)}")
+print(f"Data payload ready ({len(_papers)} documentos).")
 
 # ─── HTML TEMPLATE ────────────────────────────────────────────────────────────
 DATA_JSON = json.dumps(payload, ensure_ascii=False, separators=(",",":"))
@@ -926,7 +561,8 @@ HTML = r"""<!doctype html>
 <style>
 /* ── RESET & BASE ─────────────────────────────────────────────── */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;font-size:15px}
+html{font-size:15px}
+html.smooth{scroll-behavior:smooth}
 body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
      background:#F0F4F9;color:#1E293B;-webkit-font-smoothing:antialiased}
 /* ── HERO ─────────────────────────────────────────────────────── */
@@ -985,6 +621,72 @@ body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
 .kpi-val{font-size:38px;font-weight:800;line-height:1;color:#0F172A}
 .kpi-val.sm{font-size:26px}
 .kpi-sub{font-size:10.5px;color:#94A3B8;margin-top:5px}
+/* ── BARRA DE FILTROS (dentro de la barra fija) ────────────────── */
+.fbar{max-width:1180px;margin:0 auto;padding:6px 60px 10px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;
+  border-top:1px solid #EEF1F5}
+.fg{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.fl{font-size:10px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.6px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{border:1.5px solid #CBD5E1;background:#fff;border-radius:14px;padding:2px 9px;font-size:11.5px;font-weight:600;color:#475569;cursor:pointer;user-select:none}
+.chip.on{background:#33658A;border-color:#33658A;color:#fff}
+.fbtn{border:1.5px solid #CBD5E1;background:#fff;border-radius:8px;padding:3px 10px;font-size:11.5px;font-weight:600;color:#334155;cursor:pointer;font-family:inherit}
+.fbtn:hover{border-color:#94A3B8}
+.fsel,.pf-panel select{border:1.5px solid #CBD5E1;border-radius:8px;padding:4px 8px;font-size:12px;background:#fff;color:#1E293B;font-family:inherit}
+.fsum{margin-left:auto;font-size:11.5px;font-weight:700;color:#33658A}
+.pf{position:relative}
+.pf-btn{min-width:170px;display:flex;justify-content:space-between;gap:8px;align-items:center;background:#fff;border:1.5px solid #CBD5E1;border-radius:8px;padding:3px 10px;font-size:12px;cursor:pointer;color:#1E293B;font-family:inherit}
+.pf-panel{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:80;width:350px;background:#fff;border:1px solid #CBD5E1;border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:10px}
+.pf-panel.open{display:block}
+.pf-panel select{width:100%;margin-bottom:6px}
+.pf-panel input[type=text]{width:100%;padding:6px 9px;border:1.5px solid #CBD5E1;border-radius:8px;font-size:12.5px;margin-bottom:7px;background:#fff;color:#1E293B}
+.pf-acts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:7px}
+.pf-list{max-height:260px;overflow:auto;border-top:1px solid #E2E8F0;padding-top:4px}
+.pf-list label{display:flex;gap:7px;align-items:center;font-size:12.5px;font-weight:400;color:#1E293B;margin:0;padding:3px 2px;cursor:pointer}
+.pf-list label:hover{background:#F1F5F9}
+.pf-sub,.small{font-size:11.5px;color:#64748B}
+.pf-sub{margin-top:6px}
+/* ── SECCIÓN DOCENTES ─────────────────────────────────────────── */
+.seg{display:inline-flex;border:1.5px solid #CBD5E1;border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:5px 12px;font-size:12px;font-weight:600;color:#475569;cursor:pointer;font-family:inherit}
+.seg button.on{background:#2F4858;color:#fff}
+.d-aff{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.d-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.d-kpi{background:#fff;border-radius:12px;padding:12px 16px;border-top:4px solid #33658A;box-shadow:0 2px 12px rgba(15,23,42,.07)}
+.d-kpi b{display:block;font-size:26px;font-weight:800;color:#0F172A;line-height:1.15}
+.d-kpi span{font-size:11px;color:#64748B}
+.d-tw{max-height:560px;overflow:auto;border:1px solid #E2E8F0;border-radius:10px}
+.d-tw table{border-collapse:collapse;width:100%;font-size:12.5px}
+.d-tw th,.d-tw td{padding:7px 10px;border-bottom:1px solid #EEF1F5;text-align:center;white-space:nowrap}
+.d-tw th{background:#F8FAFC;font-weight:700;color:#475569;position:sticky;top:0;z-index:2}
+.d-tw td.l,.d-tw th.l{text-align:left}
+.d-tw tbody tr:hover td{background:#F8FAFC}
+.d-tw table.pv th,.d-tw table.pv td{font-size:11.5px;padding:5px 7px}
+.d-tw .yr{background:#EEF3F8;border-left:2px solid #CBD5E1}
+.d-tw td.fx,.d-tw th.fx{position:sticky;left:0;background:#fff;z-index:3;text-align:left;min-width:230px}
+.d-tw th.fx{background:#F8FAFC;z-index:4}
+.cat{display:inline-block;min-width:34px;border-radius:6px;padding:1px 8px;font-size:11.5px;font-weight:800;color:#fff}
+.c3{background:#2F4858}.c2{background:#33658A}.c1{background:#86BBD8;color:#0F172A}.c0{background:#E2E8F0;color:#64748B}
+.catcards{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.catcard{flex:1;min-width:150px;border-radius:10px;padding:10px 14px;color:#fff}
+.catcard b{font-size:28px;display:block;line-height:1.1}
+[data-theme="dark"] .fbar{border-color:rgba(255,255,255,.08)}
+[data-theme="dark"] .fl,[data-theme="dark"] .small,[data-theme="dark"] .pf-sub{color:#94A3B8}
+[data-theme="dark"] .chip,[data-theme="dark"] .fbtn,[data-theme="dark"] .fsel,[data-theme="dark"] .pf-btn,[data-theme="dark"] .pf-panel,
+[data-theme="dark"] .pf-panel select,[data-theme="dark"] .pf-panel input[type=text],[data-theme="dark"] .seg button{background:#1E293B;color:#E2E8F0;border-color:#475569}
+[data-theme="dark"] .chip.on{background:#33658A;border-color:#33658A;color:#fff}
+[data-theme="dark"] .seg button.on{background:#33658A}
+[data-theme="dark"] .pf-list label{color:#E2E8F0}
+[data-theme="dark"] .pf-list label:hover{background:#334155}
+[data-theme="dark"] .fsum{color:#86BBD8}
+[data-theme="dark"] .d-kpi{background:#1E293B}
+[data-theme="dark"] .d-kpi b{color:#F1F5F9}
+[data-theme="dark"] .d-tw{border-color:#334155}
+[data-theme="dark"] .d-tw th{background:#0F172A;color:#94A3B8}
+[data-theme="dark"] .d-tw td{border-color:#334155;color:#E2E8F0}
+[data-theme="dark"] .d-tw tbody tr:hover td{background:#334155}
+[data-theme="dark"] .d-tw td.fx{background:#1E293B}
+[data-theme="dark"] .d-tw th.fx{background:#0F172A}
+[data-theme="dark"] .d-tw .yr{background:#273449;border-color:#475569}
 /* ── NAV BAR ──────────────────────────────────────────────────── */
 .nav-bar{margin-top:24px;position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);
   backdrop-filter:blur(10px);border-bottom:1px solid #E2E8F0;
@@ -998,7 +700,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
 .nav-link:hover{opacity:1;box-shadow:0 3px 12px rgba(0,0,0,.22);transform:translateY(-1px)}
 .nav-link.active{opacity:1;box-shadow:0 3px 14px rgba(0,0,0,.25)}
 /* ── SECTIONS ─────────────────────────────────────────────────── */
-.section{padding:52px 72px;max-width:1180px;margin:0 auto}
+.section{padding:52px 72px;max-width:1180px;margin:0 auto;scroll-margin-top:120px}
 .section-hd{margin-bottom:28px}
 .section-eye{display:inline-flex;align-items:center;gap:5px;
   background:var(--sec-clr,#33658A);color:#fff;
@@ -1058,56 +760,6 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
 .sec-divider-gems span:nth-child(1){background:#F6AE2D;opacity:.5}
 .sec-divider-gems span:nth-child(2){background:#F26419;opacity:.7}
 .sec-divider-gems span:nth-child(3){background:#F6AE2D;opacity:.5}
-/* ── PIVOT TABLE ──────────────────────────────────────────────── */
-.pivot-controls{display:flex;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap}
-.pivot-controls label{font-size:12px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.5px}
-.pivot-filter{appearance:none;padding:8px 36px 8px 14px;font-size:13px;font-weight:600;
-  border:1.5px solid #E2E8F0;border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
-  color:#1E293B;cursor:pointer;transition:border-color .15s;font-family:inherit}
-.pivot-filter:hover{border-color:#94A3B8}
-.pivot-wrap{overflow-x:auto;border-radius:12px;border:1px solid #E2E8F0;
-  box-shadow:0 2px 12px rgba(15,23,42,.06)}
-.pivot-tbl{border-collapse:collapse;width:max-content;min-width:100%;font-size:12.5px}
-.pivot-tbl th,.pivot-tbl td{padding:8px 11px;white-space:nowrap;
-  border-bottom:1px solid #F1F5F9;border-right:1px solid #F1F5F9}
-.pivot-tbl th{font-weight:700;color:#475569;background:#F8FAFC;
-  position:sticky;top:0;z-index:2;text-align:center;font-size:11.5px}
-.pivot-tbl thead tr:first-child th{top:0}
-.pivot-tbl thead tr:nth-child(2) th{top:35px;border-top:2px solid #E2E8F0}
-/* Sticky first 3 cols */
-.c-fix-1{position:sticky!important;left:0;z-index:4!important;
-  min-width:180px;max-width:180px;text-align:left!important}
-.c-fix-2{position:sticky!important;left:180px;z-index:4!important;
-  min-width:155px;max-width:155px;text-align:left!important;
-  border-right:2px solid #E2E8F0!important}
-.c-fix-3{position:sticky!important;left:335px;z-index:4!important;
-  min-width:120px;max-width:120px;text-align:left!important}
-.c-fix-4{position:sticky!important;left:455px;z-index:4!important;
-  min-width:60px;max-width:60px;text-align:center!important;
-  border-right:2px solid #E2E8F0!important}
-.h-idx{color:#c47a10;font-weight:700}
-.pivot-tbl thead .c-fix-1,.pivot-tbl thead .c-fix-2,.pivot-tbl thead .c-fix-3,.pivot-tbl thead .c-fix-4{z-index:6!important;background:#F8FAFC}
-.pivot-tbl tbody tr:hover td{background:#F8FAFC}
-.pivot-tbl tbody td{color:#334155;text-align:center}
-.pivot-tbl tbody .c-fix-1,.pivot-tbl tbody .c-fix-2,.pivot-tbl tbody .c-fix-3,.pivot-tbl tbody .c-fix-4{
-  background:#fff;color:#0F172A}
-.pivot-tbl tbody .c-fix-1,.pivot-tbl tbody .c-fix-2{text-align:left}
-/* School group header */
-.school-hdr td{background:#E8F3FA!important;color:#2F4858;font-weight:700;
-  font-size:12px;letter-spacing:.3px;border-top:2px solid #BFDBFE!important}
-/* Cell colors */
-.q1v{color:#2F4858;font-weight:700}
-.q2v{color:#33658A;font-weight:600}
-.q3v{color:#F6AE2D;font-weight:600}
-.q4v{color:#F26419;font-weight:600}
-.scv{color:#94A3B8;font-weight:500}
-.zerv{color:#E2E8F0}
-.tot-art{color:#33658A;font-weight:700}
-.tot-doc{color:#0891B2;font-weight:600}
-/* Year group separator */
-.yr-sep{border-left:2px solid #E2E8F0!important}
-/* Pivot stat row */
-.pivot-stat{font-size:12px;color:#64748B;margin-top:10px;text-align:right}
 /* ── DARK MODE ─────────────────────────────────────────────────── */
 [data-theme="dark"]{color-scheme:dark}
 [data-theme="dark"] body{background:#0F172A;color:#E2E8F0}
@@ -1133,15 +785,6 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
 [data-theme="dark"] .note-b{background:#0D1E2C;border-color:#33658A;color:#BAE6FD}
 [data-theme="dark"] .note-s{background:#1E293B;border-color:#475569;color:#94A3B8}
 [data-theme="dark"] hr.div{border-color:rgba(255,255,255,.08)}
-[data-theme="dark"] .pivot-wrap{border-color:rgba(255,255,255,.08)}
-[data-theme="dark"] .pivot-tbl th{background:#1E293B;color:#94A3B8}
-[data-theme="dark"] .pivot-tbl th,[data-theme="dark"] .pivot-tbl td{border-color:rgba(255,255,255,.06)}
-[data-theme="dark"] .pivot-tbl thead .c-fix-1,[data-theme="dark"] .pivot-tbl thead .c-fix-2,[data-theme="dark"] .pivot-tbl thead .c-fix-3,[data-theme="dark"] .pivot-tbl thead .c-fix-4{background:#1E293B}
-[data-theme="dark"] .pivot-tbl tbody .c-fix-1,[data-theme="dark"] .pivot-tbl tbody .c-fix-2,[data-theme="dark"] .pivot-tbl tbody .c-fix-3,[data-theme="dark"] .pivot-tbl tbody .c-fix-4{background:#0F172A}
-[data-theme="dark"] .pivot-tbl tbody td{color:#94A3B8}
-[data-theme="dark"] .pivot-tbl tbody tr:hover td{background:#1E293B}
-[data-theme="dark"] .school-hdr td{background:#0D1E2C!important;color:#93C5FD;border-color:#2F4858!important}
-[data-theme="dark"] .pivot-filter{background-color:#1E293B;border-color:#334155;color:#E2E8F0}
 [data-theme="dark"] .zerv{color:#334155}
 /* ── THEME TOGGLE SWITCH ───────────────────────────────────────── */
 .theme-btn{
@@ -1315,19 +958,9 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
         basado en citas sobre un período de cuatro años). Ambos asignan cuartiles Q1–Q4
         y pueden alternarse desde el selector <em>Clasificador</em> del panel superior.
         <strong>Datos actualizados al __ACTU__</strong> (fecha del export Scopus).
-        Un documento cuenta como producción UTB cuando alguna de sus afiliaciones registradas en Scopus menciona a la UTB, sin depender de ninguna lista de profesores. Los indicadores por docente (H-index, CNA, IRC) están en la página <a href="docentes.html" style="color:#fff;font-weight:700">Docentes</a>.
+        Un documento cuenta como producción UTB cuando alguna de sus afiliaciones registradas en Scopus menciona a la UTB, sin depender de ninguna lista de profesores.
+        Use la <strong>barra de filtros</strong> (años y docentes) para recalcular toda la página, incluidos los indicadores individuales de la sección <em>Docentes</em>.
       </p>
-    </div>
-    <div class="year-filter-wrap">
-      <span class="year-filter-label">Filtro de año</span>
-      <select id="yearFilter"></select>
-    </div>
-    <div class="year-filter-wrap">
-      <span class="year-filter-label">Clasificador</span>
-      <select id="srcFilter" onchange="setSource(this.value)">
-        <option value="scimago">Scimago JR 2025</option>
-        <option value="scopus">CiteScore 2025</option>
-      </select>
     </div>
   </div>
 </header>
@@ -1381,11 +1014,39 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
     <a class="nav-link" href="#sec-areas" style="--nav-clr:#F6AE2D"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><rect x='1' y='1' width='6' height='6' rx='1'/><rect x='9' y='1' width='6' height='6' rx='1'/><rect x='1' y='9' width='6' height='6' rx='1'/><rect x='9' y='9' width='6' height='6' rx='1'/></svg> Áreas</a>
     <a class="nav-link" href="#sec-impact" style="--nav-clr:#F26419"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><path d='M9 1 3 9h5l-1 6 7-9H9z'/></svg> Impacto</a>
     <a class="nav-link" href="#sec-metodo" style="--nav-clr:#86BBD8"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><rect x='2' y='1' width='12' height='14' rx='1'/><rect x='4' y='5' width='8' height='1.5' rx='0.5' fill='white'/><rect x='4' y='8' width='8' height='1.5' rx='0.5' fill='white'/><rect x='4' y='11' width='5' height='1.5' rx='0.5' fill='white'/></svg> Metodología</a>
-    <a class="nav-link" href="docentes.html" style="--nav-clr:#2F4858"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><circle cx='8' cy='5' r='3'/><path d='M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z'/></svg> Docentes ↗</a>
+    <a class="nav-link" data-prof href="#sec-docentes" style="--nav-clr:#2F4858"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><circle cx='8' cy='5' r='3'/><path d='M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z'/></svg> Docentes</a>
     <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Cambiar tema">
       <span class="theme-track"><span class="theme-thumb"></span></span>
       <span id="themeLbl">🌙 Oscuro</span>
     </button>
+  </div>
+  <div class="fbar">
+    <div class="fg"><span class="fl">Años</span>
+      <div class="chips" id="yrChips"></div>
+      <button class="fbtn" onclick="setYearsMode('all')">Todos</button>
+      <button class="fbtn" onclick="setYearsMode('2021-2025')">2021–2025</button>
+    </div>
+    <div class="fg pf" data-prof><span class="fl">Docentes</span>
+      <button class="pf-btn" id="pfBtn" onclick="togglePanel(event)"><span id="pfLbl">Todos</span><span>▾</span></button>
+      <div class="pf-panel" id="pfPanel" onclick="event.stopPropagation()">
+        <select id="pfSch" onchange="pfSchool(this.value)"></select>
+        <input type="text" id="pfQ" placeholder="Buscar por nombre…" oninput="drawProfList()">
+        <div class="pf-acts">
+          <button class="fbtn" onclick="pfSelect('vis')">Marcar visibles</button>
+          <button class="fbtn" onclick="pfSelect('none')">Quitar todos</button>
+        </div>
+        <div class="pf-list" id="pfList"></div>
+        <div class="pf-sub">Sin ninguno marcado se muestran todos (o los de la escuela elegida).</div>
+      </div>
+    </div>
+    <div class="fg"><span class="fl">Clasificador</span>
+      <select id="srcFilter" class="fsel" onchange="setSource(this.value)">
+        <option value="scimago">Scimago JR 2025</option>
+        <option value="scopus">CiteScore 2025</option>
+      </select>
+    </div>
+    <button class="fbtn" onclick="resetFilters()">Restablecer</button>
+    <span class="fsum" id="fSum"></span>
   </div>
 </nav>
 
@@ -1595,11 +1256,95 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
       <div class="chart-wrap" style="height:380px"><canvas id="c-cits-q"></canvas></div>
     </div>
   </div>
+
+  <!-- Impacto por área temática -->
+  <div class="card">
+    <div class="card-hd">
+      <span><span class="card-dot" style="background:#F26419"></span>
+        <span class="card-title">Impacto por área temática</span></span>
+      <span class="card-hd-right">
+        <select id="areaImpMetric" class="fsel" onchange="drawAreaImpact()">
+          <option value="cpd">Citas por documento</option>
+          <option value="cites">Citas totales</option>
+          <option value="cna">CNA</option>
+          <option value="irc">IRC</option>
+        </select>
+        <span class="card-note" id="lbl-area-imp">ALL</span></span>
+    </div>
+    <p class="small" style="margin:-8px 0 14px">Áreas del clasificador activo; un documento cuenta en cada área de su revista. <b>CNA</b>: promedio de citas ÷ antigüedad (años desde la publicación, contando el año actual). <b>IRC</b>: promedio de citas ÷ mediana de citas de los documentos UTB del mismo año y tipo (1 = mediana institucional). Se muestran las 15 áreas con más documentos.</p>
+    <div class="chart-wrap" style="height:520px"><canvas id="c-area-imp"></canvas></div>
+    <div class="d-tw" style="margin-top:16px"><table id="areaImpTbl"></table></div>
+  </div>
 </section>
 
 <!-- ══════════════════════════════════════════════════════════════ -->
 
 
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!-- SECCIÓN: DOCENTES                                              -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+<section class="section" id="sec-docentes" data-prof>
+  <div class="section-hd">
+    <div class="section-eye" style="--sec-clr:#2F4858">Docentes</div>
+    <h2 class="section-title">Indicadores por docente</h2>
+    <p class="section-sub">
+      Docentes de la lista de planta con ID de Scopus. Responde a los filtros de años, docentes y clasificador de la barra superior.
+      El H-index, el CNA y el IRC se calculan con <strong>todos los documentos</strong> del docente en Scopus dentro de los años elegidos,
+      con la afiliación que se indique aquí abajo.
+    </p>
+  </div>
+
+  <div class="d-aff"><span class="fl">Afiliación de los documentos</span>
+    <div class="seg" id="affSeg">
+      <button data-v="any" class="on" onclick="setAff('any')">Cualquiera</button>
+      <button data-v="utb" onclick="setAff('utb')">Solo afiliación UTB</button>
+    </div>
+  </div>
+
+  <div class="d-kpis" id="d-kpis"></div>
+  <div class="d-kpis" id="d-qkpis"></div>
+
+  <div class="card">
+    <div class="card-hd"><span><span class="card-dot" style="background:#2F4858"></span><span class="card-title">Categorías por H-index</span></span></div>
+    <p class="small" style="margin:-8px 0 12px">H-index con los documentos de los años y la afiliación seleccionados (citas acumuladas a la fecha del export).
+       Clases: <b>C1</b> H 5–9 · <b>C2</b> H 10–12 · <b>C3</b> H ≥ 13. Para el periodo 2021–2025 use el atajo de la barra superior.</p>
+    <div class="catcards" id="catCards"></div>
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
+      <label class="small"><input type="checkbox" id="dShowAll" onchange="drawBon()"> Mostrar también docentes sin categoría</label>
+      <button class="fbtn" onclick="dlCSV()">Descargar CSV</button>
+      <span class="small" id="catInfo"></span>
+    </div>
+    <div class="d-tw"><table id="bonTbl"></table></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card"><div class="card-hd"><span class="card-title">Documentos por tipo</span></div><div class="chart-wrap" style="height:560px"><canvas id="dc-type"></canvas></div></div>
+    <div class="card"><div class="card-hd"><span class="card-title">Documentos por cuartil</span></div><div class="chart-wrap" style="height:560px"><canvas id="dc-q"></canvas></div></div>
+    <div class="card"><div class="card-hd"><span class="card-title">H-index</span></div><div class="chart-wrap" style="height:560px"><canvas id="dc-h"></canvas></div></div>
+    <div class="card"><div class="card-hd"><span class="card-title">Colaboración entre docentes (documentos en común)</span></div><div class="chart-wrap" style="height:560px"><canvas id="dc-pairs"></canvas></div></div>
+    <div class="card"><div class="card-hd"><span class="card-title">CNA — citas normalizadas por antigüedad</span></div><div class="chart-wrap" style="height:560px"><canvas id="dc-cna"></canvas></div></div>
+    <div class="card"><div class="card-hd"><span class="card-title">IRC — impacto relativo al corpus</span></div><div class="chart-wrap" style="height:560px"><canvas id="dc-irc"></canvas></div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd"><span><span class="card-dot" style="background:#33658A"></span><span class="card-title">Tabla pivot — documentos por docente, año y cuartil</span></span></div>
+    <p class="small" style="margin:-8px 0 12px">SC = artículo sin cuartil en el clasificador activo. Arts = artículos; Docs = todos los documentos.</p>
+    <div class="d-tw"><table class="pv" id="pvTbl"></table></div>
+  </div>
+
+  <div class="note note-b">
+    <strong>Cómo leer estos indicadores:</strong>
+    <ul>
+      <li><strong>Lista de docentes:</strong> solo aparecen docentes de la lista de planta con ID de Scopus. Quien no esté en la lista, o no tenga ID, no aparece aquí aunque tenga producción UTB (sí cuenta en las secciones institucionales).</li>
+      <li><strong>Afiliación:</strong> “Cualquiera” cuenta todos los documentos del docente, aunque los haya firmado bajo otra institución; “Solo afiliación UTB” cuenta los documentos cuya afiliación menciona a la UTB. Los dos escenarios sirven para cotejar con los cálculos de Investigaciones. Esta opción afecta solo a esta sección.</li>
+      <li><strong>H-index:</strong> mayor h tal que el docente tiene h documentos con al menos h citas, con todos los tipos de documento, con o sin cuartil.</li>
+      <li><strong>CNA:</strong> promedio de citas ÷ (año actual − año de publicación + 1). <strong>IRC:</strong> promedio de citas ÷ mediana de citas de los documentos del mismo año y tipo en el corpus de la planta. No equivalen al FWCI de Scopus.</li>
+      <li><strong>% Q1, Q2, Q3, Q4:</strong> sobre los documentos únicos de los docentes que tienen cuartil en el clasificador activo. “Sin cuartil” es el porcentaje respecto al total de documentos.</li>
+      <li><strong>Citas:</strong> acumuladas a la fecha del export; si Investigaciones calcula en otra fecha puede haber diferencias de una o dos citas.</li>
+    </ul>
+  </div>
+</section>
 
 <!-- ══════════════════════════════════════════════════════════════ -->
 <!-- SECCIÓN 8: METODOLOGÍA                                        -->
@@ -1623,7 +1368,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
           Scimago) a cada documento indexado. CiteScore mide el promedio de citas por
           documento en una ventana de cuatro años e incluye artículos, conferencias y
           revisiones. Ambos clasificadores pueden alternarse desde el selector
-          <em>Clasificador</em> del panel superior.</li>
+          <em>Clasificador</em> de la barra de filtros.</li>
     </ul>
   </div>
 
@@ -1632,6 +1377,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
     <ul>
       <li><strong>Unidad de conteo:</strong> documentos únicos por <code>EID</code>. "Autores" cuenta identificadores de autor distintos cuya afiliación en el documento menciona a la UTB.</li>
       <li><strong>Alcance de los datos:</strong> producción institucional por <strong>afiliación</strong>. Se unen dos exports de Scopus: uno por afiliación UTB y otro por ID de autor de profesores (que recupera documentos cuya afiliación UTB quedó mal escrita o registrada bajo otra variante del nombre). Un documento cuenta como producción UTB si Scopus lo devolvió por afiliación UTB o si alguna de sus afiliaciones menciona a la UTB (se toleran errores de escritura como "Tenologica de Bolivar" o "Bolvar"; se excluye "Universidad Simón Bolívar"). Esto incluye documentos firmados por estudiantes, colaboradores, personal administrativo o exprofesores, siempre que declaren la UTB: es la misma definición que usan Scopus y SciVal. No depende de listas de docentes; por eso este tablero no muestra rankings ni indicadores individuales.</li>
+      <li><strong>Filtros:</strong> los años y los docentes elegidos en la barra superior recalculan todas las secciones. Con docentes seleccionados, las secciones institucionales muestran los documentos con afiliación UTB firmados por esos docentes. Las series por año (documentos por año, tendencia de cuartiles) siguen mostrando todos los años.</li>
       <li><strong>Validación:</strong> el conteo anual coincide con el que reporta Elsevier (SciVal) para la UTB. Las diferencias del último año se deben a la fecha de corte de cada fuente.</li>
       
       
@@ -1707,14 +1453,124 @@ Chart.defaults.plugins.legend.labels.boxWidth = 11;
 Chart.defaults.plugins.legend.labels.padding  = 14;
 
 // ── STATE ────────────────────────────────────────────────────────
-let year   = 'ALL';
+let year   = 'Todos los años';   // etiqueta del periodo activo (se usa en títulos y claves)
 let source = 'scimago';
+const ALLY = D.meta.years;
+const HAS_PROF = !!D.prof;
+const FS = {years:new Set(ALLY), profs:new Set(), school:'ALL'};   // filtros globales
+const DS = {aff:'any'};                                             // afiliación (solo sección docentes)
+const QK = ()=> source==='scimago' ? 'q' : 'qc';
+const AK = ()=> source==='scimago' ? 'a' : 'ac';
+const ANAMES = ()=> source==='scimago' ? D.areas_sci : D.areas_cs;
+const CUR = D.meta.cur_year;
+const r1 = x => Math.round(x*10)/10;
 
-// ── SOURCE HELPERS ────────────────────────────────────────────────
-// Returns the active by_year data for the selected classifier source
-function SBY(){ return source==='scimago' ? D.by_year : D.cs_by_year; }
-function SQT(){ return source==='scimago' ? D.quartile_trend : D.cs_q_trend; }
-function SPR(){ return source==='scimago' ? D.papers_by_area   : D.cs_papers_by_area; }
+// Documentos (uno por EID) con la lista de docentes de la planta que los firman
+const PAP  = Object.entries(D.papers).map(([id,p])=>Object.assign({id,p:[]},p));
+const BYID = Object.fromEntries(PAP.map(p=>[p.id,p]));
+if(HAS_PROF) Object.entries(D.prof.prof_papers).forEach(([aid,l])=>l.forEach(e=>{ if(BYID[e]) BYID[e].p.push(aid); }));
+function _median(a){ a=[...a].sort((x,y)=>x-y); const n=a.length; return n ? (n%2 ? a[(n-1)/2] : (a[n/2-1]+a[n/2])/2) : 0; }
+function _medians(list){
+  const g={}; list.forEach(p=>{ const k=p.y+'|'+p.ty; (g[k]=g[k]||[]).push(p.c); });
+  return Object.fromEntries(Object.entries(g).map(([k,v])=>[k,_median(v)]));
+}
+const ROSTER = PAP.filter(p=>p.p.length);
+// Medianas de citas por (año|tipo): corpus institucional y corpus de docentes (para el IRC)
+const MED = { inst:_medians(PAP.filter(p=>p.u===1)), all:_medians(ROSTER), utb:_medians(ROSTER.filter(p=>p.u===1)) };
+
+function selYears(){ return FS.years.size ? FS.years : new Set(ALLY); }
+function yearLabel(){
+  const ys=[...selYears()].map(Number).sort((a,b)=>a-b);
+  if(ys.length===ALLY.length) return 'Todos los años';
+  const out=[]; let a=ys[0], b=a;
+  for(let k=1;k<=ys.length;k++){
+    if(ys[k]===b+1){ b=ys[k]; continue; }
+    out.push(a===b ? String(a) : (b===a+1 ? a+', '+b : a+'–'+b)); a=ys[k]; b=a;
+  }
+  return out.join(', ');
+}
+// Conjunto efectivo de docentes del filtro (null = sin filtro de docentes)
+function docSet(){
+  if(!HAS_PROF) return null;
+  if(FS.profs.size) return FS.profs;
+  if(FS.school!=='ALL') return new Set(D.prof.professors.filter(f=>f.school===FS.school).map(f=>f.id));
+  return null;
+}
+// Documentos con afiliación UTB que cumplen los filtros (ignoreYear: para las series por año)
+function basePapers(ignoreYear){
+  const fs=docSet(), ys=selYears();
+  return PAP.filter(p=>p.u===1 && (ignoreYear || ys.has(String(p.y))) && (!fs || p.p.some(a=>fs.has(a))));
+}
+
+// ── AGREGADOS (se calculan en el navegador con los filtros activos) ──
+function computeSlice(ps){
+  const qk=QK(), ak=AK(), AN=ANAMES();
+  const Q=p=>p[qk], n=ps.length;
+  const idx=ps.filter(p=>Q(p)!=='No Q');
+  const q1=idx.filter(p=>Q(p)==='Q1').length, q1q2=idx.filter(p=>Q(p)==='Q1'||Q(p)==='Q2').length, hasQ=idx.length;
+  const sj=idx.filter(p=>p.sjr>0);
+  const au=new Set(); ps.forEach(p=>p.ai.forEach(k=>au.add(k)));
+  const kp={n_docs:n, n_articles:ps.filter(p=>p.ty==='Article').length, n_authors:au.size,
+    q1, q1q2, has_q:hasQ, pct_q1:hasQ?r1(q1/hasQ*100):0, pct_q1q2:hasQ?r1(q1q2/hasQ*100):0,
+    avg_sjr: sj.length ? Math.round(sj.reduce((a,p)=>a+p.sjr,0)/sj.length*1000)/1000 : 0};
+  const doc_types={}; TYPE_LABELS.forEach(t=>doc_types[t]=ps.filter(p=>p.ty===t).length);
+  const quartiles={}; Q_LABELS.forEach(q=>quartiles[q]=ps.filter(p=>Q(p)===q).length);
+
+  // Áreas: un documento cuenta en cada área de su revista
+  const am={};
+  ps.forEach(p=>{
+    const as = p[ak].length ? p[ak].map(i=>AN[i]) : ['Sin clasificar'];
+    as.forEach(nm=>{ (am[nm]=am[nm]||[]).push(p); });
+  });
+  const areas=Object.entries(am).map(([name,l])=>({name,a:l.filter(p=>p.ty==='Article')}))
+    .filter(x=>x.a.length)
+    .sort((x,y)=>y.a.length-x.a.length || x.name.localeCompare(y.name))
+    .slice(0,D.meta.top_areas)
+    .map(({name,a})=>{
+      const row={name,total:a.length}; Q_LABELS.forEach(q=>row[q]=a.filter(p=>Q(p)===q).length);
+      const h=row.Q1+row.Q2+row.Q3+row.Q4; row.pct_q1=h?r1(row.Q1/h*100):0; return row;
+    });
+  const QP={Q1:0,Q2:1,Q3:2,Q4:3,'No Q':4}, areaPapers={};
+  Object.entries(am).forEach(([name,l])=>{
+    areaPapers[name]={[year]:[...l].sort((x,y)=>(QP[Q(x)]-QP[Q(y)])||(y.y-x.y)).slice(0,20)
+      .map(p=>({t:p.t.length>120?p.t.slice(0,117)+'…':p.t, j:p.s, y:p.y, q:Q(p), d:p.d}))};
+  });
+
+  // Impacto
+  const byC=[...ps].sort((x,y)=>y.c-x.c);
+  const tp=byC.map(p=>({title:p.t.slice(0,140), source:p.s.slice(0,70), year:p.y, quartile:Q(p), sjr:p.sjr,
+                        cited_by:p.c, authors_utb:p.an, doi:p.d}));
+  let top_papers=tp.slice(0,15).filter(r=>r.cited_by>0); if(!top_papers.length) top_papers=tp.slice(0,15);
+  const jm={};
+  ps.forEach(p=>{
+    const s=p.s||'Sin fuente';
+    const o=jm[s]=jm[s]||{name:s.slice(0,65),total:0,cited_by:0,Q1:0,Q2:0,Q3:0,Q4:0,'No Q':0};
+    o.total++; o.cited_by+=p.c; o[Q(p)]++;
+  });
+  const top_journals=Object.values(jm).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name)).slice(0,15);
+  const cbq={Q1:0,Q2:0,Q3:0,Q4:0,'No Q':0}; ps.forEach(p=>{ cbq[Q(p)]+=p.c; });
+  cbq.total=Object.values(cbq).reduce((a,b)=>a+b,0);
+  const tot=ps.reduce((a,p)=>a+p.c,0);
+  const impact_kpis={total_citations:tot, avg_citations:n?r1(tot/n):0,
+    top_paper_title: byC.length?byC[0].t.slice(0,90):'', top_paper_cited: byC.length?byC[0].c:0, n_papers:n};
+  return {kpis:kp, doc_types, quartiles, areas, areaPapers, top_papers, top_journals,
+          citations_by_q:cbq, impact_kpis, am};
+}
+let _SL=null;
+function SL(){ return _SL || (_SL=computeSlice(basePapers(false))); }
+function SBY(){ return {[year]:SL()}; }
+function SPR(){ return SL().areaPapers; }
+function TL(){
+  const ps=basePapers(true);
+  return ALLY.map(y=>{ const sub=ps.filter(p=>String(p.y)===y); const row={year:y,total:sub.length};
+    TYPE_LABELS.forEach(t=>row[t]=sub.filter(p=>p.ty===t).length); return row; });
+}
+function SQT(){
+  const ps=basePapers(true), qk=QK();
+  return ALLY.map(y=>{ const sub=ps.filter(p=>String(p.y)===y); const row={year:y,total:sub.filter(p=>p[qk]!=='No Q').length};
+    Q_LABELS.forEach(q=>row[q]=sub.filter(p=>p[qk]===q).length); return row; });
+}
+function clearChart(id){ if(charts[id]){ charts[id].destroy(); delete charts[id]; } }
 
 function setSource(s){
   source = s;
@@ -1732,8 +1588,7 @@ function setSource(s){
   if(lblQuality) lblQuality.textContent = srcShort;
   const lblAreas = document.getElementById('src-lbl-areas');
   if(lblAreas) lblAreas.textContent = srcShort;
-  drawQTrend();
-  renderAll();
+  applyFilters();
 }
 const charts = {};
 
@@ -1950,7 +1805,7 @@ function updateKPIs(){
 
 // ── CHART 1: TIMELINE (fixed, all years) ────────────────────────
 function drawTimeline(){
-  const tl = D.timeline;
+  const tl = TL();
   const labels   = tl.map(r=>r.year);
   const datasets = TYPE_LABELS.map(t=>({
     label:t, data:tl.map(r=>r[t]||0),
@@ -2002,17 +1857,10 @@ function drawQDonut(){
   mkChart('c-q-donut', doughnut(Q_LABELS, vals, Q_LABELS.map(l=>C[l])));
 }
 
-// ── CHART 6: % Q1 POR ESCUELA ───────────────────────────────────
-// ── CHART 7: SCHOOL × QUARTILE ──────────────────────────────────
-// ── CHART 8: SCHOOL × TYPE ──────────────────────────────────────
-// ── CHART 9: AUTHORS × TYPE ─────────────────────────────────────
-// ── CHART 10: AUTHORS × Q1 ──────────────────────────────────────
-// ── CHART 10b: AUTHORS × H-INDEX ────────────────────────────────
-// ── CHART 11: PAIRS ─────────────────────────────────────────────
 // ── CHART 12: AREAS × QUARTILE ──────────────────────────────────
 function drawAreaQ(){
   const areas = SBY()[year].areas;
-  if(!areas || !areas.length){ label('lbl-area-q', year+' (sin datos)'); return; }
+  if(!areas || !areas.length){ label('lbl-area-q', year+' (sin datos)'); clearChart('c-area-q'); return; }
   const labels   = areas.map(a=>a.name).reverse();
   label('lbl-area-q', year);
   const datasets = Q_LABELS.map(q=>({
@@ -2035,7 +1883,7 @@ function drawAreaQ(){
 // ── CHART 13: % Q1 POR ÁREA ─────────────────────────────────────
 function drawAreaPct(){
   const areas = SBY()[year].areas;
-  if(!areas || !areas.length){ label('lbl-area-pct', year+' (sin datos)'); return; }
+  if(!areas || !areas.length){ label('lbl-area-pct', year+' (sin datos)'); clearChart('c-area-pct'); return; }
   const sorted = [...areas].sort((a,b)=>(b.pct_q1||0)-(a.pct_q1||0));
   const labels = sorted.map(a=>a.name).reverse();
   const vals   = sorted.map(a=>a.pct_q1||0).reverse();
@@ -2073,17 +1921,6 @@ function drawAreaPct(){
   });
 }
 
-// ── HEATMAP: TOP 10 ÁREAS × ESCUELA ─────────────────────────────
-function _heatColor(pct, maxPct){
-  // white → indigo: interpolate RGB
-  if(!maxPct) return '#F8FAFC';
-  const t = Math.min(pct / maxPct, 1);
-  // from #F8FAFC (248,250,252) → #2F4858 (47,72,88)
-  const r = Math.round(248 + (47  - 248) * t);
-  const g = Math.round(250 + (72  - 250) * t);
-  const b = Math.round(252 + (88  - 252) * t);
-  return `rgb(${r},${g},${b})`;
-}
 // ── IMPACTO Y VISIBILIDAD ────────────────────────────────────────
 function renderImpactKpis(){
   const ik = SBY()[year].impact_kpis || {};
@@ -2118,7 +1955,7 @@ function renderImpactKpis(){
 function drawTopPapers(){
   const papers = SBY()[year].top_papers || [];
   label('lbl-top-papers', year);
-  if(!papers.length) return;
+  if(!papers.length){ clearChart('c-top-papers'); return; }
   const shown  = papers.slice(0,15);
   const labels = shown.map(p => p.title.length>52 ? p.title.slice(0,50)+'…' : p.title).reverse();
   const vals   = shown.map(p => p.cited_by).reverse();
@@ -2202,7 +2039,7 @@ function drawTopPapers(){
 function drawTopJournals(){
   const journals = SBY()[year].top_journals || [];
   label('lbl-top-journals', year);
-  if(!journals.length) return;
+  if(!journals.length){ clearChart('c-top-journals'); return; }
   const shown  = journals.slice(0,15);
   const labels = shown.map(j => j.name.length>40 ? j.name.slice(0,38)+'…' : j.name).reverse();
   const cfg = hBar(labels,
@@ -2261,11 +2098,8 @@ function drawCitsByQ(){
 }
 
 // ── PIVOT TABLE ─────────────────────────────────────────────────
-// P is declared in SOURCE HELPERS above as `let P = D.authors_pivot`
-const Q_COLS = ['Q1','Q2','Q3','Q4','SC'];
-const Q_CSS  = {Q1:'q1v',Q2:'q2v',Q3:'q3v',Q4:'q4v',SC:'scv'};
 
-// ── RENDER ALL (year-sensitive charts) ───────────────────────────
+// ── RENDER ALL (sensibles a los filtros) ─────────────────────────
 function renderAll(){
   updateKPIs();
   drawTypeDonut();
@@ -2277,17 +2111,233 @@ function renderAll(){
   drawTopPapers();
   drawTopJournals();
   drawCitsByQ();
+  drawAreaImpact();
 }
 
-// ── YEAR FILTER SETUP ────────────────────────────────────────────
-function setupYearFilter(){
-  const sel = document.getElementById('yearFilter');
-  D.meta.years.forEach(y=>{
-    const opt = document.createElement('option');
-    opt.value = opt.textContent = y;
-    sel.appendChild(opt);
+// ── IMPACTO POR ÁREA TEMÁTICA ─────────────────────────────────────
+function areaImpactRows(){
+  return Object.entries(SL().am).map(([name,l])=>{
+    const n=l.length; let c=0,cna=0,irc=0;
+    l.forEach(p=>{ c+=p.c; cna+=p.c/Math.max(1,CUR-p.y+1); irc+=p.c/Math.max(1,(MED.inst[p.y+'|'+p.ty]||1)); });
+    return {name,n,cites:c,cpd:c/n,cna:cna/n,irc:irc/n};
+  }).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name)).slice(0,D.meta.top_areas);
+}
+function drawAreaImpact(){
+  const rows=areaImpactRows(), m=document.getElementById('areaImpMetric').value;
+  const META={cites:['Citas totales',0],cpd:['Citas por documento',1],cna:['CNA',2],irc:['IRC',2]};
+  const [lab,dec]=META[m];
+  label('lbl-area-imp', year);
+  const tbl=document.getElementById('areaImpTbl');
+  if(!rows.length){ clearChart('c-area-imp'); tbl.innerHTML=''; return; }
+  const sorted=[...rows].sort((a,b)=>b[m]-a[m]);
+  mkChart('c-area-imp',{type:'bar',
+    data:{labels:sorted.map(r=>r.name).reverse(),datasets:[{label:lab,data:sorted.map(r=>r[m]).reverse(),
+      backgroundColor: m==='irc' ? sorted.map(r=>r.irc>2?'rgba(8,145,178,.85)':r.irc>1?'rgba(6,182,212,.7)':'rgba(100,116,139,.55)').reverse()
+                       : (m==='cna' ? 'rgba(99,102,241,.75)' : '#F26419'),
+      borderRadius:4,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:420},layout:{padding:{right:48}},
+      plugins:{legend:{display:false},
+        datalabels:{display:true,anchor:'end',align:'end',formatter:v=>v.toFixed(dec),font:{size:10,weight:'600'},color:'#64748B'},
+        tooltip:{callbacks:{label:c=>{const r=sorted[sorted.length-1-c.dataIndex];
+          return [` ${lab}: ${r[m].toFixed(dec)}`,` Documentos ${r.n} · Citas ${r.cites.toLocaleString('es')}`];}}}},
+      scales:{x:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{font:{size:11}}},y:{grid:{display:false},ticks:{font:{size:11}}}}}});
+  tbl.innerHTML='<thead><tr><th class="l">Área</th><th>Documentos</th><th>Citas</th><th>Citas / doc</th><th>CNA</th><th>IRC</th></tr></thead><tbody>'+
+    rows.map(r=>`<tr><td class="l">${r.name}</td><td>${r.n}</td><td>${r.cites.toLocaleString('es')}</td><td>${r.cpd.toFixed(1)}</td><td>${r.cna.toFixed(2)}</td><td>${r.irc.toFixed(2)}</td></tr>`).join('')+'</tbody>';
+}
+
+// ── FILTROS GLOBALES (años + docentes) ────────────────────────────
+function applyFilters(){
+  _SL=null; year=yearLabel();
+  drawYearChips(); drawProfList(); pfLabel();
+  drawTimeline(); drawQTrend(); renderAll(); renderDocentes();
+  const f=document.getElementById('fSum'); if(f) f.textContent = SL().kpis.n_docs.toLocaleString('es')+' documentos';
+}
+function drawYearChips(){
+  document.getElementById('yrChips').innerHTML = ALLY.map(y=>
+    `<span class="chip ${FS.years.has(y)?'on':''}" onclick="toggleYear('${y}')">${y}</span>`).join('');
+}
+function toggleYear(y){
+  if(FS.years.size===ALLY.length) FS.years=new Set([y]);       // todos activos: el clic enfoca ese año
+  else if(FS.years.has(y)) FS.years.delete(y); else FS.years.add(y);
+  applyFilters();
+}
+function setYearsMode(m){
+  FS.years = new Set(m==='all' ? ALLY : ALLY.filter(y=>y>='2021'&&y<='2025'));
+  applyFilters();
+}
+function resetFilters(){
+  FS.years=new Set(ALLY); FS.profs.clear(); FS.school='ALL';
+  const sc=document.getElementById('pfSch'); if(sc) sc.value='ALL';
+  const q=document.getElementById('pfQ'); if(q) q.value='';
+  applyFilters();
+}
+const _nrm = t=>(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function togglePanel(ev){ ev.stopPropagation(); document.getElementById('pfPanel').classList.toggle('open'); }
+document.addEventListener('click',()=>{ const e=document.getElementById('pfPanel'); if(e) e.classList.remove('open'); });
+function visProfs(){
+  if(!HAS_PROF) return [];
+  const q=_nrm(document.getElementById('pfQ').value);
+  return D.prof.professors.filter(f=>(FS.school==='ALL'||f.school===FS.school) && (!q||_nrm(f.name).includes(q)))
+    .sort((a,b)=>a.name.localeCompare(b.name,'es'));
+}
+function drawProfList(){
+  if(!HAS_PROF) return;
+  document.getElementById('pfList').innerHTML = visProfs().map(f=>
+    `<label><input type="checkbox" ${FS.profs.has(f.id)?'checked':''} onchange="pfToggle('${f.id}',this.checked)"> ${f.name}</label>`).join('')
+    || '<div class="small" style="padding:6px">Sin coincidencias</div>';
+}
+function pfLabel(){
+  if(!HAS_PROF) return;
+  const n=FS.profs.size, el=document.getElementById('pfLbl');
+  el.textContent = n>0 ? (n===1 ? (D.prof.professors.find(f=>FS.profs.has(f.id))||{}).name : n+' docentes')
+                       : (FS.school!=='ALL' ? 'Escuela: '+FS.school : 'Todos');
+}
+function pfToggle(id,on){ if(on) FS.profs.add(id); else FS.profs.delete(id); applyFilters(); }
+function pfSelect(mode){
+  if(mode==='none') FS.profs.clear(); else visProfs().forEach(f=>FS.profs.add(f.id));
+  applyFilters();
+}
+function pfSchool(v){ FS.school=v; applyFilters(); }
+
+// ── SECCIÓN DOCENTES (H-index, CNA, IRC, rankings, pivot) ─────────
+const CATS = [{k:'C3',min:13,max:1e9,lbl:'C3 · H ≥ 13',bg:'#2F4858'},
+              {k:'C2',min:10,max:12,lbl:'C2 · H 10–12',bg:'#33658A'},
+              {k:'C1',min:5,max:9,lbl:'C1 · H 5–9',bg:'#86BBD8'}];
+function catOf(h){ for(const c of CATS) if(h>=c.min && h<=c.max) return c.k; return ''; }
+const TYPES = ['Article','Conference','Review','Other'];
+const TYPE_ES = {Article:'Artículo',Conference:'Conferencia',Review:'Revisión',Other:'Otro'};
+const TYPE_C = {Article:'#33658A',Conference:'#F6AE2D',Review:'#2F4858',Other:'#C7CED6'};
+const QC = {Q1:'#2F4858',Q2:'#33658A',Q3:'#F6AE2D',Q4:'#F26419',SC:'#C7CED6'};
+function setAff(v){
+  DS.aff=v;
+  document.querySelectorAll('#affSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  renderDocentes();
+}
+function selPapers(aid){
+  const ys=selYears();
+  return (D.prof.prof_papers[aid]||[]).map(e=>BYID[e])
+    .filter(p=>p && ys.has(String(p.y)) && (DS.aff==='any' || p.u===1)).map(p=>[p.id,p]);
+}
+function hIndex(c){ c=[...c].sort((a,b)=>b-a); let h=0; c.forEach((x,i)=>{ if(x>=i+1) h=i+1; }); return h; }
+function buildRows(){
+  const med = DS.aff==='any' ? MED.all : MED.utb, qk=QK(), fs=docSet();
+  return D.prof.professors.filter(f=>!fs || fs.has(f.id)).map(f=>{
+    const sp = selPapers(f.id); if(!sp.length) return null;
+    const ps = sp.map(x=>x[1]);
+    const r = {id:f.id,name:f.name,school:f.school,docs:ps.length,Article:0,Conference:0,Review:0,Other:0,
+               Q1:0,Q2:0,Q3:0,Q4:0,NQ:0,cites:0,otra:0};
+    let cna=0, irc=0;
+    ps.forEach(p=>{
+      r[p.ty]++; const q=p[qk]; if(q==='No Q') r.NQ++; else r[q]++;
+      r.cites+=p.c; if(!p.u) r.otra++;
+      cna += p.c/Math.max(1,CUR-p.y+1);
+      irc += p.c/Math.max(1,(med[p.y+'|'+p.ty]||1));
+    });
+    r.cna=cna/ps.length; r.irc=irc/ps.length; r.h=hIndex(ps.map(p=>p.c)); r.cat=catOf(r.h);
+    r.eids=sp.map(x=>x[0]);
+    return r;
+  }).filter(Boolean);
+}
+let ROWS=[];
+function renderDocentes(){
+  if(!HAS_PROF) return;
+  ROWS = buildRows();
+  const eids = new Set(); let cites=0;
+  ROWS.forEach(r=>r.eids.forEach(e=>{ if(!eids.has(e)){ eids.add(e); cites+=BYID[e].c; } }));
+  const nCat = k=>ROWS.filter(r=>r.cat===k).length;
+  const kbox = ([l,v])=>`<div class="d-kpi"><b>${v}</b><span>${l}</span></div>`;
+  document.getElementById('d-kpis').innerHTML =
+    [['Docentes con producción',ROWS.length],['Documentos únicos',eids.size.toLocaleString('es')],['Citas acumuladas',cites.toLocaleString('es')],
+     ['Docentes en C1/C2/C3',nCat('C1')+nCat('C2')+nCat('C3')],
+     ['H máximo',ROWS.reduce((m,r)=>Math.max(m,r.h),0)]].map(kbox).join('');
+  // Distribución de cuartiles de los documentos de los docentes (sobre documentos con cuartil)
+  const qk=QK(), up=[...eids].map(e=>BYID[e]), idx=up.filter(p=>p[qk]!=='No Q'), h=idx.length;
+  const pc = f => h ? r1(idx.filter(f).length/h*100)+'%' : '—';
+  document.getElementById('d-qkpis').innerHTML =
+    [['% Q1',pc(p=>p[qk]==='Q1')],['% Q2',pc(p=>p[qk]==='Q2')],['% Q3',pc(p=>p[qk]==='Q3')],['% Q4',pc(p=>p[qk]==='Q4')],
+     ['% Q1 + Q2',pc(p=>p[qk]==='Q1'||p[qk]==='Q2')],
+     ['Sin cuartil',up.length ? r1((up.length-h)/up.length*100)+'%' : '—']].map(kbox).join('');
+  drawBon(); drawTop(); drawPivot();
+}
+function drawBon(){
+  document.getElementById('catCards').innerHTML = CATS.map(c=>
+    `<div class="catcard" style="background:${c.bg};${c.k==='C1'?'color:#0F172A':''}"><b>${ROWS.filter(r=>r.cat===c.k).length}</b>${c.lbl}</div>`).join('');
+  const all = document.getElementById('dShowAll').checked;
+  const rows = ROWS.filter(r=>all||r.cat).sort((a,b)=>b.h-a.h||b.cites-a.cites);
+  document.getElementById('catInfo').textContent =
+    `${rows.length} docentes · años: ${yearLabel()} · afiliación: ${DS.aff==='any'?'cualquiera':'solo UTB'}`;
+  document.getElementById('bonTbl').innerHTML =
+    '<thead><tr><th>#</th><th class="l">Docente</th><th class="l">Escuela</th><th>H</th><th>Categoría</th><th>Documentos</th><th>Con otra afiliación</th><th>Citas</th></tr></thead><tbody>'+
+    rows.map((r,i)=>`<tr><td>${i+1}</td><td class="l">${r.name}</td><td class="l">${r.school}</td><td><b>${r.h}</b></td>
+      <td><span class="cat ${r.cat?'c'+r.cat.slice(1):'c0'}">${r.cat||'—'}</span></td><td>${r.docs}</td><td>${r.otra}</td><td>${r.cites}</td></tr>`).join('')+'</tbody>';
+}
+function dlCSV(){
+  const all = document.getElementById('dShowAll').checked;
+  const rows = ROWS.filter(r=>all||r.cat).sort((a,b)=>b.h-a.h||b.cites-a.cites);
+  const esc = v=>`"${String(v).replace(/"/g,'""')}"`;
+  const csv = ['Docente,Escuela,Scopus ID,H,Categoria,Documentos,Con otra afiliacion,Citas',
+    ...rows.map(r=>[esc(r.name),esc(r.school),r.id,r.h,r.cat,r.docs,r.otra,r.cites].join(','))].join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));
+  a.download='categorias_h_index.csv'; a.click();
+}
+function topN(rows,key,n=20){ return [...rows].sort((a,b)=>b[key]-a[key]||b.docs-a.docs).slice(0,n); }
+function shortN(s){ return s.length>30 ? s.slice(0,28)+'…' : s; }
+function dBar(id,labels,datasets,opts={}){
+  mkChart(id,{type:'bar',data:{labels,datasets},options:{
+    indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:300},
+    plugins:{legend:{display:!!opts.legend,position:'bottom'},tooltip:opts.tooltip||{}, datalabels:opts.dl||{display:false}},
+    layout:{padding:{right:opts.dl?40:0}},
+    scales:{x:{stacked:!!opts.stacked,grid:{color:'rgba(0,0,0,.05)'},title:{display:!!opts.xt,text:opts.xt||''}},
+            y:{stacked:!!opts.stacked,grid:{display:false},ticks:{font:{size:10}}}}}});
+}
+function drawTop(){
+  const byDocs = topN(ROWS,'docs');
+  const L = byDocs.map(r=>shortN(r.name)).reverse();
+  dBar('dc-type',L,TYPES.map(t=>({label:TYPE_ES[t],data:byDocs.map(r=>r[t]).reverse(),backgroundColor:TYPE_C[t]})),{stacked:true,legend:true});
+  dBar('dc-q',L,['Q1','Q2','Q3','Q4','NQ'].map(q=>({label:q==='NQ'?'Sin cuartil':q,data:byDocs.map(r=>r[q]).reverse(),
+        backgroundColor:q==='NQ'?QC.SC:QC[q]})),{stacked:true,legend:true});
+  const byH = topN(ROWS.filter(r=>r.h>0),'h');
+  dBar('dc-h',byH.map(r=>shortN(r.name)).reverse(),[{label:'H-index',data:byH.map(r=>r.h).reverse(),
+        backgroundColor:byH.map(r=>r.cat==='C3'?'#2F4858':r.cat==='C2'?'#33658A':r.cat==='C1'?'#86BBD8':'#C7CED6').reverse(),borderRadius:4}],
+        {dl:{display:true,anchor:'end',align:'end',font:{size:10,weight:'700'},color:'#64748B'}});
+  const byC = topN(ROWS.filter(r=>r.cna>0),'cna');
+  dBar('dc-cna',byC.map(r=>shortN(r.name)).reverse(),[{label:'CNA',data:byC.map(r=>r.cna).reverse(),backgroundColor:'rgba(99,102,241,.75)',borderRadius:4}],
+        {dl:{display:true,anchor:'end',align:'end',formatter:v=>v.toFixed(2),font:{size:10,weight:'600'},color:'#4F46E5'},xt:'citas / antigüedad (promedio)',
+         tooltip:{callbacks:{label:c=>{const r=byC[byC.length-1-c.dataIndex];return [` CNA ${r.cna.toFixed(3)}`,` Documentos ${r.docs} · H ${r.h}`];}}}});
+  const byI = topN(ROWS.filter(r=>r.irc>0),'irc');
+  dBar('dc-irc',byI.map(r=>shortN(r.name)).reverse(),[{label:'IRC',data:byI.map(r=>r.irc).reverse(),
+        backgroundColor:byI.map(r=>r.irc>2?'rgba(8,145,178,.85)':r.irc>1?'rgba(6,182,212,.7)':'rgba(100,116,139,.55)').reverse(),borderRadius:4}],
+        {dl:{display:true,anchor:'end',align:'end',formatter:v=>v.toFixed(2),font:{size:10,weight:'600'},color:'#0E7490'},xt:'relativo a la mediana del corpus (1 = mediana)',
+         tooltip:{callbacks:{label:c=>{const r=byI[byI.length-1-c.dataIndex];return [` IRC ${r.irc.toFixed(3)}`,` Documentos ${r.docs} · H ${r.h}`];}}}});
+  const nm = Object.fromEntries(ROWS.map(r=>[r.id,r.name])), byE={};
+  ROWS.forEach(r=>r.eids.forEach(e=>{ (byE[e]=byE[e]||[]).push(r.id); }));
+  const cnt={};
+  Object.values(byE).forEach(a=>{ for(let i=0;i<a.length;i++) for(let j=i+1;j<a.length;j++){ const k=[a[i],a[j]].sort().join('|'); cnt[k]=(cnt[k]||0)+1; } });
+  const pairs = Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,20);
+  dBar('dc-pairs',pairs.map(([k])=>{const [a,b]=k.split('|'); return shortN(nm[a])+' — '+shortN(nm[b]);}).reverse(),
+       [{label:'Documentos en común',data:pairs.map(p=>p[1]).reverse(),backgroundColor:'#33658A',borderRadius:4}],
+       {dl:{display:true,anchor:'end',align:'end',font:{size:10,weight:'700'},color:'#64748B'}});
+}
+function drawPivot(){
+  const ys = ALLY.filter(y=>selYears().has(y)), qk=QK();
+  const sub = ['Q1','Q2','Q3','Q4','SC','Arts','Docs'];
+  let h1='<thead><tr><th class="fx" rowspan="2">Docente</th><th rowspan="2">H</th>', h2='<tr>';
+  ys.forEach(y=>{ h1+=`<th class="yr" colspan="7">${y}</th>`; sub.forEach(s=>{h2+=`<th>${s}</th>`;}); });
+  h1+='<th class="yr" colspan="2">Total</th></tr>'; h2+='<th class="yr">Arts</th><th>Docs</th></tr>';
+  const rows = [...ROWS].sort((a,b)=>b.docs-a.docs);
+  let body='<tbody>';
+  rows.forEach(r=>{
+    let tA=0,tD=0; body+=`<tr><td class="fx">${r.name}</td><td><b>${r.h}</b></td>`;
+    ys.forEach(y=>{
+      const ps = selPapers(r.id).map(x=>x[1]).filter(p=>String(p.y)===y);
+      const c={Q1:0,Q2:0,Q3:0,Q4:0,SC:0,Arts:0,Docs:ps.length};
+      ps.forEach(p=>{ const q=p[qk]; if(q!=='No Q') c[q]++; else if(p.ty==='Article') c.SC++; if(p.ty==='Article') c.Arts++; });
+      tA+=c.Arts; tD+=c.Docs;
+      sub.forEach((s,i)=>{ body+=`<td class="${i===0?'yr':''}" style="${c[s]&&s!=='Docs'&&s!=='Arts'?'color:'+QC[s]+';font-weight:700':''}">${c[s]||'·'}</td>`; });
+    });
+    body+=`<td class="yr">${tA}</td><td>${tD}</td></tr>`;
   });
-  sel.addEventListener('change', e=>{ year = e.target.value; renderAll(); });
+  document.getElementById('pvTbl').innerHTML = h1+h2+'</thead>'+body+'</tbody>';
 }
 
 // ── NAV HIGHLIGHT ────────────────────────────────────────────────
@@ -2306,13 +2356,22 @@ function setupNav(){
 }
 
 // ── INIT ─────────────────────────────────────────────────────────
+// Al recargar, empezar siempre arriba (o en la sección del #ancla): evita que el navegador
+// restaure una posición vieja antes de que los gráficos fijen la altura de la página.
+if('scrollRestoration' in history) history.scrollRestoration='manual';
+function _toStart(){
+  const t = location.hash && document.querySelector(location.hash);
+  window.scrollTo(0, t ? t.getBoundingClientRect().top + window.scrollY - 120 : 0);
+}
+window.addEventListener('load',()=>{ _toStart(); setTimeout(()=>{ _toStart(); document.documentElement.classList.add('smooth'); },400); });
 document.addEventListener('DOMContentLoaded',()=>{
-  setupYearFilter();
+  _toStart();
+  if(!HAS_PROF) document.querySelectorAll('[data-prof]').forEach(e=>{ e.style.display='none'; });
+  else { const sc=document.getElementById('pfSch');
+         sc.innerHTML='<option value="ALL">Todas las escuelas</option>'+[...new Set(D.prof.professors.map(f=>f.school))].sort().map(x=>`<option>${x}</option>`).join(''); }
   setupNav();
   applyTheme(darkMode);  // restore saved theme
-  drawTimeline();  // fixed (all years)
-  drawQTrend();    // fixed (all years)
-  renderAll();     // year-sensitive charts
+  applyFilters();        // dibuja todo con los filtros iniciales
   // Back-to-top visibility
   window.addEventListener('scroll',()=>{
     const btn = document.getElementById('backTop');
@@ -2331,363 +2390,8 @@ document.addEventListener('DOMContentLoaded',()=>{
 </html>
 """
 
-# ─── PLANTILLA DE LA PÁGINA INTERNA DE DOCENTES ─────────────────────────────────
-DOCENTES_HTML = r"""<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>UTB · Docentes — Indicadores individuales</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#E9ECF2;color:#1E293B;font-size:14px;line-height:1.5}
-header{background:linear-gradient(135deg,#2F4858,#33658A);color:#fff;padding:26px 32px 20px}
-.badge{display:inline-block;background:#F26419;color:#fff;font-size:11px;font-weight:800;letter-spacing:.8px;padding:3px 10px;border-radius:20px;margin-bottom:10px}
-h1{font-size:26px;font-weight:800;letter-spacing:-.5px}
-header p{font-size:13px;color:rgba(255,255,255,.8);max-width:900px;margin-top:8px}
-.ctrl{background:#fff;border-bottom:1px solid #E2E8F0;padding:14px 32px;display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;position:sticky;top:0;z-index:50}
-.ctrl label{display:block;font-size:10.5px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.6px;margin-bottom:5px}
-.chips{display:flex;flex-wrap:wrap;gap:5px}
-.chip{border:1.5px solid #CBD5E1;background:#fff;border-radius:16px;padding:3px 11px;font-size:12px;font-weight:600;color:#475569;cursor:pointer;user-select:none}
-.chip.on{background:#33658A;border-color:#33658A;color:#fff}
-.btn{border:1.5px solid #CBD5E1;background:#fff;border-radius:8px;padding:5px 11px;font-size:12px;font-weight:600;color:#334155;cursor:pointer}
-.btn:hover{border-color:#94A3B8}
-.seg{display:inline-flex;border:1.5px solid #CBD5E1;border-radius:8px;overflow:hidden}
-.seg button{border:0;background:#fff;padding:6px 12px;font-size:12px;font-weight:600;color:#475569;cursor:pointer}
-.seg button.on{background:#2F4858;color:#fff}
-select,input[type=text]{border:1.5px solid #CBD5E1;border-radius:8px;padding:6px 10px;font-size:13px;background:#fff;color:#1E293B;min-width:150px}
-main{max-width:1380px;margin:0 auto;padding:22px 24px 60px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
-.kpi{background:#fff;border-radius:12px;padding:14px 16px;border-top:4px solid #33658A;box-shadow:0 1px 3px rgba(0,0,0,.05)}
-.kpi b{display:block;font-size:30px;font-weight:800;color:#0F172A;line-height:1.1}
-.kpi span{font-size:11.5px;color:#64748B}
-.sec{margin:26px 0 10px}
-.sec h2{font-size:19px;font-weight:800;color:#2F4858}
-.sec p{font-size:13px;color:#64748B;margin-top:3px;max-width:980px}
-.card{background:#fff;border-radius:12px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.05);margin-bottom:14px}
-.card h3{font-size:14px;font-weight:700;color:#2F4858;margin-bottom:10px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
-.cv{position:relative;height:560px}
-table{border-collapse:collapse;width:100%;font-size:12.5px}
-th,td{padding:7px 10px;border-bottom:1px solid #EEF1F5;text-align:center;white-space:nowrap}
-th{background:#F8FAFC;font-weight:700;color:#475569;position:sticky;top:0}
-td.l,th.l{text-align:left}
-tbody tr:hover td{background:#F8FAFC}
-.tw{max-height:560px;overflow:auto;border:1px solid #E2E8F0;border-radius:10px}
-.cat{display:inline-block;min-width:34px;border-radius:6px;padding:1px 8px;font-size:11.5px;font-weight:800;color:#fff}
-.c3{background:#2F4858}.c2{background:#33658A}.c1{background:#86BBD8;color:#0F172A}.c0{background:#E2E8F0;color:#64748B}
-.catcards{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.catcard{flex:1;min-width:150px;border-radius:10px;padding:10px 14px;color:#fff}
-.catcard b{font-size:28px;display:block;line-height:1.1}
-.note{background:#FFF7ED;border:1px solid #FED7AA;color:#7C2D12;border-radius:10px;padding:11px 15px;font-size:12.5px;margin:12px 0}
-.meth{font-size:12.5px;color:#475569}
-.meth li{margin:5px 0 5px 18px}
-.small{font-size:11.5px;color:#64748B}
-.pv th,.pv td{font-size:11.5px;padding:5px 7px}
-.pf{position:relative}
-.pf-btn{min-width:210px;text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:center;background:#fff;border:1px solid #CBD5E1;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;color:#1E293B}
-.pf-panel{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:80;width:340px;background:#fff;border:1px solid #CBD5E1;border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:10px}
-.pf-panel.open{display:block}
-.pf-panel input[type=text]{width:100%;padding:6px 9px;border:1px solid #CBD5E1;border-radius:7px;font-size:13px;margin-bottom:7px}
-.pf-acts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:7px}
-.pf-list{max-height:260px;overflow:auto;border-top:1px solid #E2E8F0;padding-top:4px}
-.pf-list label{display:flex;gap:7px;align-items:center;font-size:12.5px;font-weight:400;color:#1E293B;text-transform:none;letter-spacing:0;margin:0;padding:3px 2px;cursor:pointer}
-.pf-list label:hover{background:#F1F5F9}
-.pf-sub{font-size:11px;color:#64748B;margin-top:6px}
-.pv .yr{background:#EEF3F8;border-left:2px solid #CBD5E1}
-.pv td.fx,.pv th.fx{position:sticky;left:0;background:#fff;z-index:2;text-align:left;min-width:230px}
-.pv th.fx{background:#F8FAFC;z-index:3}
-</style>
-</head>
-<body>
-<header>
-  <a class="badge" href="index.html" style="text-decoration:none">← Dashboard institucional</a>
-  <h1>Docentes — indicadores individuales de producción e impacto</h1>
-  <p>Vista por docente de la lista de planta con ID de Scopus. Datos de Scopus al <b>__ACTU__</b>, desde __START_YEAR__.
-  Muestra los indicadores individuales (H-index, CNA, IRC) calculados con todos los documentos de cada docente en Scopus.
-  La producción institucional de la UTB está en el <a href="index.html" style="color:#fff;font-weight:700">dashboard institucional</a> y <b>no depende</b> de esta lista.</p>
-</header>
-
-<div class="ctrl">
-  <div><label>Años incluidos</label><div class="chips" id="yrChips"></div></div>
-  <div><label>Atajos</label>
-    <button class="btn" onclick="setYears('all')">Todos</button>
-    <button class="btn" onclick="setYears('2021-2025')">2021–2025</button>
-  </div>
-  <div><label>Afiliación de los documentos</label>
-    <div class="seg" id="affSeg">
-      <button data-v="any" class="on" onclick="setAff('any')">Cualquiera</button>
-      <button data-v="utb" onclick="setAff('utb')">Solo afiliación UTB</button>
-    </div>
-  </div>
-  <div><label>Clasificador</label>
-    <select id="srcSel" onchange="S.src=this.value;render()">
-      <option value="q">Scimago JR 2025</option><option value="qc">CiteScore 2025</option>
-    </select>
-  </div>
-  <div><label>Escuela (de la lista)</label><select id="schSel" onchange="S.school=this.value;drawProfList();render()"></select></div>
-  <div class="pf" id="pf"><label>Docentes</label>
-    <button class="pf-btn" id="pfBtn" onclick="togglePanel(event)"><span id="pfLbl">Todos</span><span>▾</span></button>
-    <div class="pf-panel" id="pfPanel" onclick="event.stopPropagation()">
-      <input type="text" id="pfQ" placeholder="Buscar por nombre…" oninput="drawProfList()">
-      <div class="pf-acts">
-        <button class="btn" onclick="pfSelect('vis')">Marcar visibles</button>
-        <button class="btn" onclick="pfSelect('none')">Quitar todos</button>
-      </div>
-      <div class="pf-list" id="pfList"></div>
-      <div class="pf-sub">Sin ninguno marcado se muestran todos los docentes (de la escuela elegida).</div>
-    </div>
-  </div>
-</div>
-
-<main>
-  <div class="kpis" id="kpis"></div>
-
-  <div class="sec"><h2>Categorías por H-index</h2>
-    <p>H-index calculado con los documentos del periodo y la afiliación seleccionados (citas acumuladas a la fecha del export).
-       Clases: <b>C1</b> H 5–9 · <b>C2</b> H 10–12 · <b>C3</b> H ≥ 13.</p></div>
-  <div class="card">
-    <div class="catcards" id="catCards"></div>
-    <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
-      <label class="small"><input type="checkbox" id="showAll" onchange="render()"> Mostrar también docentes sin categoría</label>
-      <button class="btn" onclick="dlCSV()">Descargar CSV</button>
-      <span class="small" id="catInfo"></span>
-    </div>
-    <div class="tw"><table id="bonTbl"></table></div>
-  </div>
-
-  <div class="sec"><h2>Rankings de docentes</h2><p>Top 20 según el filtro activo. Los gráficos de CNA e IRC usan todos los documentos del periodo y afiliación elegidos.</p></div>
-  <div class="grid2">
-    <div class="card"><h3>Documentos por tipo</h3><div class="cv"><canvas id="cType"></canvas></div></div>
-    <div class="card"><h3>Documentos por cuartil</h3><div class="cv"><canvas id="cQ"></canvas></div></div>
-    <div class="card"><h3>H-index</h3><div class="cv"><canvas id="cH"></canvas></div></div>
-    <div class="card"><h3>Colaboración entre docentes (documentos en común)</h3><div class="cv"><canvas id="cPairs"></canvas></div></div>
-    <div class="card"><h3>CNA — citas normalizadas por antigüedad</h3><div class="cv"><canvas id="cCNA"></canvas></div></div>
-    <div class="card"><h3>IRC — impacto relativo al corpus</h3><div class="cv"><canvas id="cIRC"></canvas></div></div>
-  </div>
-
-  <div class="sec"><h2>Tabla pivot — documentos por docente, año y cuartil</h2>
-    <p>SC = artículo sin cuartil en el clasificador activo. Arts = artículos; Docs = todos los documentos.</p></div>
-  <div class="card"><div class="tw"><table class="pv" id="pvTbl"></table></div></div>
-
-  <div class="sec"><h2>Cómo leer estos indicadores</h2></div>
-  <div class="card meth"><ul>
-    <li><b>Lista de docentes:</b> solo se muestran docentes de la lista de planta con ID de Scopus (hoja “DOCENTES DE PLANTA 2025-2”). Docentes que no están en la lista, o que no tienen ID, no aparecen aquí aunque tengan producción UTB. Se recomienda mantener la lista como histórica (sin borrar a quienes terminan contrato).</li>
-    <li><b>Afiliación:</b> “Cualquiera” cuenta todos los documentos del docente, aunque los haya firmado bajo otra institución; “Solo afiliación UTB” cuenta los documentos cuya afiliación menciona a la UTB (se toleran errores de escritura del nombre). Los dos escenarios sirven para cotejar con los cálculos de Investigaciones.</li>
-    <li><b>H-index:</b> mayor h tal que el docente tiene h documentos con al menos h citas, tomando solo los documentos de los años y la afiliación seleccionados. Incluye todos los tipos de documento, con o sin cuartil.</li>
-    <li><b>CNA:</b> promedio de citas ÷ (año actual − año de publicación + 1). <b>IRC:</b> promedio de citas ÷ mediana de citas de los documentos del mismo año y tipo en el corpus de la planta (con la misma afiliación elegida). No equivalen al FWCI de Scopus.</li>
-    <li><b>Citas:</b> acumuladas a la fecha del export. Si Investigaciones calcula en otra fecha, puede haber diferencias de una o dos citas.</li>
-  </ul></div>
-</main>
-
-<script>
-const D = __DATA_DOC__;
-const CUR = D.cur_year;
-const TYPES = ['Article','Conference','Review','Other'];
-const TYPE_ES = {Article:'Artículo',Conference:'Conferencia',Review:'Revisión',Other:'Otro'};
-const TYPE_C = {Article:'#33658A',Conference:'#F6AE2D',Review:'#2F4858',Other:'#C7CED6'};
-const QC = {Q1:'#2F4858',Q2:'#33658A',Q3:'#F6AE2D',Q4:'#F26419',SC:'#C7CED6'};
-const CATS = [{k:'C3',min:13,max:1e9,lbl:'C3 · H ≥ 13',bg:'#2F4858'},
-              {k:'C2',min:10,max:12,lbl:'C2 · H 10–12',bg:'#33658A'},
-              {k:'C1',min:5,max:9,lbl:'C1 · H 5–9',bg:'#86BBD8'}];
-function catOf(h){ for(const c of CATS) if(h>=c.min && h<=c.max) return c.k; return ''; }
-
-Chart.register(ChartDataLabels);
-Chart.defaults.set('plugins.datalabels',{display:false});
-Chart.defaults.font.family = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
-
-const S = {years:new Set(), aff:'any', src:'q', school:'ALL', profs:new Set()};
-const charts = {};
-function mk(id,cfg){ if(charts[id]) charts[id].destroy(); charts[id]=new Chart(document.getElementById(id),cfg); }
-
-function setYears(mode){
-  S.years = new Set(mode==='all' ? D.years : D.years.filter(y=>y>='2021'&&y<='2025'));
-  drawChips(); render();
-}
-function toggleYear(y){ if(S.years.has(y)) S.years.delete(y); else S.years.add(y); drawChips(); render(); }
-function drawChips(){
-  document.getElementById('yrChips').innerHTML = D.years.map(y=>
-    `<span class="chip ${S.years.has(y)?'on':''}" onclick="toggleYear('${y}')">${y}</span>`).join('');
-}
-function setAff(v){
-  S.aff=v;
-  document.querySelectorAll('#affSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  render();
-}
-
-// ── Filtro de docentes (selección múltiple) ─────────────────────────────
-const _nrm = t=>(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-function togglePanel(ev){ ev.stopPropagation(); document.getElementById('pfPanel').classList.toggle('open'); }
-document.addEventListener('click',()=>document.getElementById('pfPanel').classList.remove('open'));
-function visProfs(){
-  const q=_nrm(document.getElementById('pfQ').value);
-  return D.professors.filter(f=>(S.school==='ALL'||f.school===S.school) && (!q||_nrm(f.name).includes(q)))
-    .sort((a,b)=>a.name.localeCompare(b.name,'es'));
-}
-function drawProfList(){
-  document.getElementById('pfList').innerHTML = visProfs().map(f=>
-    `<label><input type="checkbox" ${S.profs.has(f.id)?'checked':''} onchange="pfToggle('${f.id}',this.checked)"> ${f.name}</label>`).join('')
-    || '<div class="small" style="padding:6px">Sin coincidencias</div>';
-}
-function pfLabel(){
-  const n=S.profs.size, el=document.getElementById('pfLbl');
-  el.textContent = n===0 ? 'Todos' : n===1 ? (D.professors.find(f=>S.profs.has(f.id))||{}).name : n+' docentes';
-}
-function pfToggle(id,on){ if(on) S.profs.add(id); else S.profs.delete(id); pfLabel(); render(); }
-function pfSelect(mode){
-  if(mode==='none') S.profs.clear(); else visProfs().forEach(f=>S.profs.add(f.id));
-  drawProfList(); pfLabel(); render();
-}
-
-function selPapers(aid){
-  return (D.prof_papers[aid]||[]).map(e=>[e,D.papers[e]])
-    .filter(([e,p])=>p && S.years.has(String(p.y)) && (S.aff==='any' || p.u===1));
-}
-function hIndex(c){ c=[...c].sort((a,b)=>b-a); let h=0; c.forEach((x,i)=>{ if(x>=i+1) h=i+1; }); return h; }
-
-function buildRows(){
-  const med = D.med[S.aff==='any' ? 'all' : 'utb'];
-  return D.professors
-    .filter(f=>(S.school==='ALL'||f.school===S.school) && (S.profs.size===0 || S.profs.has(f.id)))
-    .map(f=>{
-      const sp = selPapers(f.id); if(!sp.length) return null;
-      const ps = sp.map(x=>x[1]);
-      const r = {id:f.id,name:f.name,school:f.school,docs:ps.length,Article:0,Conference:0,Review:0,Other:0,
-                 Q1:0,Q2:0,Q3:0,Q4:0,NQ:0,cites:0,otra:0};
-      let cna=0, irc=0;
-      ps.forEach(p=>{
-        r[p.ty]++; const q=p[S.src]; if(q==='No Q') r.NQ++; else r[q]++;
-        r.cites+=p.c; if(!p.u) r.otra++;
-        cna += p.c/Math.max(1,CUR-p.y+1);
-        irc += p.c/Math.max(1,(med[p.y+'|'+p.ty]||1));
-      });
-      r.cna=cna/ps.length; r.irc=irc/ps.length; r.h=hIndex(ps.map(p=>p.c)); r.cat=catOf(r.h);
-      r.eids=sp.map(x=>x[0]);
-      return r;
-    }).filter(Boolean);
-}
-
-let ROWS=[];
-function render(){
-  ROWS = buildRows();
-  // KPIs
-  const eids = new Set(); let cites=0;
-  ROWS.forEach(r=>r.eids.forEach(e=>{ if(!eids.has(e)){ eids.add(e); cites+=D.papers[e].c; } }));
-  const nCat = k=>ROWS.filter(r=>r.cat===k).length;
-  document.getElementById('kpis').innerHTML =
-    [['Docentes con producción',ROWS.length],['Documentos únicos',eids.size],['Citas acumuladas',cites],
-     ['Docentes en C1/C2/C3',nCat('C1')+nCat('C2')+nCat('C3')],
-     ['H máximo',ROWS.reduce((m,r)=>Math.max(m,r.h),0)]]
-    .map(([l,v])=>`<div class="kpi"><b>${v.toLocaleString('es')}</b><span>${l}</span></div>`).join('');
-  drawBon(); drawTop(); drawPivot();
-}
-
-// ── Categorías por H-index ─────────────────────────────────────────────────
-function drawBon(){
-  document.getElementById('catCards').innerHTML = CATS.map(c=>
-    `<div class="catcard" style="background:${c.bg};${c.k==='C1'?'color:#0F172A':''}"><b>${ROWS.filter(r=>r.cat===c.k).length}</b>${c.lbl}</div>`).join('');
-  const all = document.getElementById('showAll').checked;
-  const rows = ROWS.filter(r=>all||r.cat).sort((a,b)=>b.h-a.h||b.cites-a.cites);
-  document.getElementById('catInfo').textContent =
-    `${rows.length} docentes · años: ${[...S.years].sort().join(', ')||'ninguno'} · afiliación: ${S.aff==='any'?'cualquiera':'solo UTB'}`;
-  document.getElementById('bonTbl').innerHTML =
-    '<thead><tr><th>#</th><th class="l">Docente</th><th class="l">Escuela</th><th>H</th><th>Categoría</th><th>Documentos</th><th>Con otra afiliación</th><th>Citas</th></tr></thead><tbody>'+
-    rows.map((r,i)=>`<tr><td>${i+1}</td><td class="l">${r.name}</td><td class="l">${r.school}</td><td><b>${r.h}</b></td>
-      <td><span class="cat ${r.cat?'c'+r.cat.slice(1):'c0'}">${r.cat||'—'}</span></td><td>${r.docs}</td><td>${r.otra}</td><td>${r.cites}</td></tr>`).join('')+'</tbody>';
-}
-function dlCSV(){
-  const all = document.getElementById('showAll').checked;
-  const rows = ROWS.filter(r=>all||r.cat).sort((a,b)=>b.h-a.h||b.cites-a.cites);
-  const esc = v=>`"${String(v).replace(/"/g,'""')}"`;
-  const csv = ['Docente,Escuela,Scopus ID,H,Categoria,Documentos,Con otra afiliacion,Citas',
-    ...rows.map(r=>[esc(r.name),esc(r.school),r.id,r.h,r.cat,r.docs,r.otra,r.cites].join(','))].join('\n');
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));
-  a.download='categorias_h_index.csv'; a.click();
-}
-
-// ── Rankings ─────────────────────────────────────────────────────
-function topN(rows,key,n=20){ return [...rows].sort((a,b)=>b[key]-a[key]||b.docs-a.docs).slice(0,n); }
-function short(s){ return s.length>30 ? s.slice(0,28)+'…' : s; }
-function hbar(id,labels,datasets,opts={}){
-  mk(id,{type:'bar',data:{labels,datasets},options:{
-    indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:300},
-    plugins:{legend:{display:!!opts.legend,position:'bottom'},tooltip:opts.tooltip||{}, datalabels:opts.dl||{display:false}},
-    layout:{padding:{right:opts.dl?40:0}},
-    scales:{x:{stacked:!!opts.stacked,grid:{color:'rgba(0,0,0,.05)'},title:{display:!!opts.xt,text:opts.xt||''}},
-            y:{stacked:!!opts.stacked,grid:{display:false},ticks:{font:{size:10}}}}}});
-}
-function drawTop(){
-  const byDocs = topN(ROWS,'docs');
-  const L = byDocs.map(r=>short(r.name)).reverse();
-  hbar('cType',L,TYPES.map(t=>({label:TYPE_ES[t],data:byDocs.map(r=>r[t]).reverse(),backgroundColor:TYPE_C[t]})),{stacked:true,legend:true});
-  hbar('cQ',L,['Q1','Q2','Q3','Q4','NQ'].map(q=>({label:q==='NQ'?'Sin cuartil':q,data:byDocs.map(r=>r[q]).reverse(),
-        backgroundColor:q==='NQ'?QC.SC:QC[q]})),{stacked:true,legend:true});
-  const byH = topN(ROWS.filter(r=>r.h>0),'h');
-  hbar('cH',byH.map(r=>short(r.name)).reverse(),[{label:'H-index',data:byH.map(r=>r.h).reverse(),
-        backgroundColor:byH.map(r=>r.cat==='C3'?'#2F4858':r.cat==='C2'?'#33658A':r.cat==='C1'?'#86BBD8':'#C7CED6').reverse(),borderRadius:4}],
-        {dl:{display:true,anchor:'end',align:'end',font:{size:10,weight:'700'},color:'#334155'}});
-  const byC = topN(ROWS.filter(r=>r.cna>0),'cna');
-  hbar('cCNA',byC.map(r=>short(r.name)).reverse(),[{label:'CNA',data:byC.map(r=>r.cna).reverse(),backgroundColor:'rgba(99,102,241,.75)',borderRadius:4}],
-        {dl:{display:true,anchor:'end',align:'end',formatter:v=>v.toFixed(2),font:{size:10,weight:'600'},color:'#4F46E5'},xt:'citas / antigüedad (promedio)',
-         tooltip:{callbacks:{label:c=>{const r=byC[byC.length-1-c.dataIndex];return [` CNA ${r.cna.toFixed(3)}`,` Documentos ${r.docs} · H ${r.h}`];}}}});
-  const byI = topN(ROWS.filter(r=>r.irc>0),'irc');
-  hbar('cIRC',byI.map(r=>short(r.name)).reverse(),[{label:'IRC',data:byI.map(r=>r.irc).reverse(),
-        backgroundColor:byI.map(r=>r.irc>2?'rgba(8,145,178,.85)':r.irc>1?'rgba(6,182,212,.7)':'rgba(100,116,139,.55)').reverse(),borderRadius:4}],
-        {dl:{display:true,anchor:'end',align:'end',formatter:v=>v.toFixed(2),font:{size:10,weight:'600'},color:'#0E7490'},xt:'relativo a la mediana del corpus (1 = mediana)',
-         tooltip:{callbacks:{label:c=>{const r=byI[byI.length-1-c.dataIndex];return [` IRC ${r.irc.toFixed(3)}`,` Documentos ${r.docs} · H ${r.h}`];}}}});
-  // Pares de colaboración
-  const nm = Object.fromEntries(ROWS.map(r=>[r.id,r.name])), byE={};
-  ROWS.forEach(r=>r.eids.forEach(e=>{ (byE[e]=byE[e]||[]).push(r.id); }));
-  const cnt={};
-  Object.values(byE).forEach(a=>{ for(let i=0;i<a.length;i++) for(let j=i+1;j<a.length;j++){ const k=[a[i],a[j]].sort().join('|'); cnt[k]=(cnt[k]||0)+1; } });
-  const pairs = Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,20);
-  hbar('cPairs',pairs.map(([k])=>{const [a,b]=k.split('|'); return short(nm[a])+' — '+short(nm[b]);}).reverse(),
-       [{label:'Documentos en común',data:pairs.map(p=>p[1]).reverse(),backgroundColor:'#33658A',borderRadius:4}],
-       {dl:{display:true,anchor:'end',align:'end',font:{size:10,weight:'700'},color:'#334155'}});
-}
-
-// ── Pivot ────────────────────────────────────────────────────────
-function drawPivot(){
-  const ys = D.years.filter(y=>S.years.has(y));
-  const sub = ['Q1','Q2','Q3','Q4','SC','Arts','Docs'];
-  let h1='<thead><tr><th class="fx" rowspan="2">Docente</th><th rowspan="2">H</th>', h2='<tr>';
-  ys.forEach(y=>{ h1+=`<th class="yr" colspan="7">${y}</th>`; sub.forEach(s=>{h2+=`<th>${s}</th>`;}); });
-  h1+='<th class="yr" colspan="2">Total</th></tr>'; h2+='<th class="yr">Arts</th><th>Docs</th></tr>';
-  const rows = [...ROWS].sort((a,b)=>b.docs-a.docs);
-  let body='<tbody>';
-  rows.forEach(r=>{
-    let tA=0,tD=0; body+=`<tr><td class="fx">${r.name}</td><td><b>${r.h}</b></td>`;
-    ys.forEach(y=>{
-      const ps = selPapers(r.id).map(x=>x[1]).filter(p=>String(p.y)===y);
-      const c={Q1:0,Q2:0,Q3:0,Q4:0,SC:0,Arts:0,Docs:ps.length};
-      ps.forEach(p=>{ const q=p[S.src]; if(q!=='No Q') c[q]++; else if(p.ty==='Article') c.SC++; if(p.ty==='Article') c.Arts++; });
-      tA+=c.Arts; tD+=c.Docs;
-      sub.forEach((s,i)=>{ body+=`<td class="${i===0?'yr':''}" style="${c[s]&&s!=='Docs'&&s!=='Arts'?'color:'+QC[s]+';font-weight:700':''}">${c[s]||'·'}</td>`; });
-    });
-    body+=`<td class="yr">${tA}</td><td>${tD}</td></tr>`;
-  });
-  document.getElementById('pvTbl').innerHTML = h1+h2+'</thead>'+body+'</tbody>';
-}
-
-// ── init ─────────────────────────────────────────────────────────
-(function init(){
-  const schools=[...new Set(D.professors.map(p=>p.school))].sort();
-  document.getElementById('schSel').innerHTML='<option value="ALL">Todas</option>'+schools.map(s=>`<option>${s}</option>`).join('');
-  drawProfList(); pfLabel();
-  setYears('2021-2025');
-})();
-</script>
-</body>
-</html>
-"""
-
-
 # ─── ALTURAS DINÁMICAS ────────────────────────────────────────────────────────
-n_areas = min(TOP_AREAS, len(by_year["ALL"]["areas"]))
+n_areas = min(TOP_AREAS, len(_AREA_SCI))
 area_h  = max(300, n_areas * 30 + 80)
 
 # ─── INDEX.HTML (capa institucional, pública) ─────────────────────────────────
@@ -2702,21 +2406,8 @@ out_html = (HTML
 out_path = OUT_DIR / "index.html"
 out_path.write_text(out_html, encoding="utf-8")
 size_kb = out_path.stat().st_size // 1024
-print(f"\n✅  Dashboard institucional → {out_path}  ({size_kb} KB)")
-print(f"   Producción por afiliación UTB: {by_year['ALL']['kpis']['n_docs']} documentos · {START_YEAR}–{years_list[-1]}")
-
-# ─── DOCENTES.HTML (capa interna; requiere la lista de planta) ────────────────
-if payload_doc is not None:
-    doc_html = (DOCENTES_HTML
-        .replace("__DATA_DOC__",   json.dumps(payload_doc, ensure_ascii=False, separators=(",",":")))
-        .replace("__START_YEAR__", str(START_YEAR))
-        .replace("__ACTU__",       str(actu)))
-    doc_path = OUT_DIR / "docentes.html"
-    doc_path.write_text(doc_html, encoding="utf-8")
-    print(f"✅  Vista de docentes → {doc_path}  ({doc_path.stat().st_size//1024} KB)")
-    print(f"   Docentes: {len(payload_doc['professors'])} · Documentos: {len(payload_doc['papers'])}")
-else:
-    print("ℹ️  Capa de docentes omitida (sin lista de planta o PUBLIC_BUILD=1).")
+print(f"\n✅  Dashboard → {out_path}  ({size_kb} KB)")
+print(f"   Producción por afiliación UTB: {inst_papers['EID'].nunique()} documentos · {START_YEAR}–{years_list[-1]}")
 
 # ─── EXCEL PIVOT (INTERNO: requiere la lista de planta) ───────────────────────
 if HAS_ROSTER:

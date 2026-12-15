@@ -4,7 +4,6 @@
 #       ./publicar.sh "mi mensaje"
 #
 # Antes: python3 build_dashboard.py  (para que index.html y tables.xlsx estén al día).
-# Si GitHub Actions regenera index.html después del push, el resultado es idéntico.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -43,7 +42,7 @@ git commit -q -m "$MSG"
 if ! git pull --rebase --autostash -q 2>/dev/null; then
   while [ -d .git/rebase-merge ] || [ -d .git/rebase-apply ]; do
     CONF="$(git diff --name-only --diff-filter=U)"
-    if [ -z "$CONF" ] || echo "$CONF" | grep -qvE '^(index\.html|tables\.xlsx|docentes\.html)$'; then
+    if [ -z "$CONF" ] || echo "$CONF" | grep -qvE '^(index\.html|tables\.xlsx)$'; then
       echo "Conflicto en archivos que no son generados:"; echo "$CONF"
       echo "Resuélvelos (git status), luego: git rebase --continue y vuelve a ejecutar."; exit 1
     fi
@@ -53,4 +52,4 @@ if ! git pull --rebase --autostash -q 2>/dev/null; then
 fi
 git push -u origin HEAD
 echo
-echo "Listo: publicado. GitHub Actions y GitHub Pages se actualizan en 1–2 minutos."
+echo "Listo: publicado. GitHub Pages se actualiza en 1–2 minutos."
