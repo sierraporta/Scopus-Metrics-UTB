@@ -38,9 +38,18 @@ echo
 MSG="${1:-Actualización de datos Scopus $(date +%Y-%m-%d)}"
 git commit -q -m "$MSG"
 
-# Por si el bot de GitHub Actions subió algo (p. ej. index.html) desde la última vez.
-if ! git pull --rebase --autostash -q; then
-  echo "Conflicto al traer los cambios de GitHub. Resuélvelo con 'git status' y vuelve a ejecutar."; exit 1
+# Por si el bot de GitHub Actions subió algo (index.html, tables.xlsx) desde la última vez.
+# Esos dos archivos son generados: si chocan, gana tu versión local (la más reciente).
+if ! git pull --rebase --autostash -q 2>/dev/null; then
+  while [ -d .git/rebase-merge ] || [ -d .git/rebase-apply ]; do
+    CONF="$(git diff --name-only --diff-filter=U)"
+    if [ -z "$CONF" ] || echo "$CONF" | grep -qvE '^(index\.html|tables\.xlsx|docentes\.html)$'; then
+      echo "Conflicto en archivos que no son generados:"; echo "$CONF"
+      echo "Resuélvelos (git status), luego: git rebase --continue y vuelve a ejecutar."; exit 1
+    fi
+    git checkout --theirs -- $CONF && git add $CONF
+    GIT_EDITOR=true git rebase --continue >/dev/null 2>&1 || true
+  done
 fi
 git push -u origin HEAD
 echo
