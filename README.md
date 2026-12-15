@@ -7,7 +7,7 @@ El proyecto tiene **dos capas** que no se mezclan:
 | Capa | Archivo | ¿Se publica? | Depende de | Qué muestra |
 |---|---|---|---|---|
 | Institucional | `index.html` (+ `tables.xlsx`) | Sí (GitHub Pages) | Solo de la afiliación UTB en Scopus | Producción por año y tipo, cuartiles, áreas, citas, revistas, artículos más citados |
-| Docentes | `interno/docentes.html` (+ `interno/autores_pivot_cuartiles.xlsx`) | **No** | Lista de planta con ID de Scopus | H-index por docente y categorías (C1, C2, C3), CNA, IRC, colaboración, tabla pivot |
+| Docentes | `docentes.html` (+ `interno/autores_pivot_cuartiles.xlsx`, interno) | **Sí**, enlazada desde `index.html`; se genera en local y se sube con `publicar.sh` | Lista de planta con ID de Scopus | H-index por docente y categorías (C1, C2, C3), CNA, IRC, colaboración, tabla pivot |
 
 **Regla de la capa institucional:** un documento es producción UTB si Scopus lo devolvió por afiliación UTB o si alguna de sus afiliaciones menciona a la UTB (se toleran errores de escritura como "Tenologica de Bolivar" o "Bolvar"; se excluyen "Simón Bolívar" y "Colegio Mayor de Bolívar"). Cuenta igual el documento de un estudiante, un colaborador o un exprofesor: es la definición que usan Scopus y SciVal. No hay ninguna lista de docentes de por medio.
 
@@ -26,8 +26,8 @@ scimagojr 2025.csv                cuartiles Scimago
 CiteScore 2025.xlsx               cuartiles CiteScore
 Base de Datos Scopus 2025.xlsx    lista de planta con ID de Scopus (hoja "DOCENTES DE PLANTA 2025-2")
 
-index.html, tables.xlsx           SALIDAS PÚBLICAS
-interno/                          SALIDAS INTERNAS (nunca publicar): docentes.html,
+index.html, docentes.html, tables.xlsx   SALIDAS PÚBLICAS
+interno/                          SALIDAS INTERNAS (nunca publicar):
                                   autores_pivot_cuartiles.xlsx, consultas_scopus_AUID.txt,
                                   autores_utb_faltantes.xlsx
 lineas_investigacion/             asociación de publicaciones con líneas de investigación (independiente)
@@ -49,7 +49,7 @@ Cada actualización son **4 exports de Scopus**: 1 por afiliación UTB y 3 por I
 
    El script comprueba la completitud: todo documento del export UTB firmado por un docente de la lista debe estar también en los exports de autores. Si falta un archivo o quedó incompleto, imprime una advertencia `⚠️ ATENCIÓN` y los H-index de `docentes.html` saldrían por debajo de los reales.
 
-3. **Lista de planta.** Mantenerla como lista **histórica**: no borrar a quienes terminan contrato, para no perder su producción en la vista de docentes. Los docentes con ID `0` (sin perfil Scopus) no se pueden cubrir. Solo afecta a `interno/docentes.html`; la capa institucional no la usa.
+3. **Lista de planta.** Mantenerla como lista **histórica**: no borrar a quienes terminan contrato, para no perder su producción en la vista de docentes. Los docentes con ID `0` (sin perfil Scopus) no se pueden cubrir. Solo afecta a `docentes.html`; la capa institucional no la usa.
 
 ## Cómo se ejecuta
 
@@ -95,7 +95,7 @@ El conteo anual de la capa institucional se compara con el informe de Elsevier p
 
 ## Privacidad
 
-`interno/` contiene nombres, H-index y rankings individuales. Está en `.gitignore` y no debe subirse a un repositorio público. Si la lista de planta o algún archivo interno ya estuvo en un repositorio público, quitarlo con `git rm --cached <archivo>`; seguirá visible en el historial hasta reescribirlo.
+`docentes.html` es pública (con `noindex` para buscadores) y muestra nombres, H-index y rankings individuales. `interno/` contiene el pivot Excel y listados de trabajo. Está en `.gitignore` y no debe subirse a un repositorio público. Si la lista de planta o algún archivo interno ya estuvo en un repositorio público, quitarlo con `git rm --cached <archivo>`; seguirá visible en el historial hasta reescribirlo.
 
 ## Líneas de investigación
 

@@ -13,7 +13,7 @@ Genera dos salidas a partir de exports de Scopus:
      Un documento es producción UTB si Scopus lo devolvió por afiliación UTB o si alguna
      afiliación del registro menciona a la UTB (tolera erratas; excluye "Simón Bolívar").
 
-  2. interno/docentes.html (INTERNO, no publicar) — H-index, CNA, IRC, pivot y categorías de
+  2. docentes.html (se publica con tu push; GitHub Actions no la regenera) — H-index, CNA, IRC, pivot y categorías de
      categorías por H-index por docente. Requiere "Base de Datos Scopus 2025.xlsx" (lista de planta
      con ID de Scopus). Se omite con PUBLIC_BUILD=1 (p. ej. en GitHub Actions) o si falta la lista.
      También genera interno/autores_pivot_cuartiles.xlsx.
@@ -1315,7 +1315,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
         basado en citas sobre un período de cuatro años). Ambos asignan cuartiles Q1–Q4
         y pueden alternarse desde el selector <em>Clasificador</em> del panel superior.
         <strong>Datos actualizados al __ACTU__</strong> (fecha del export Scopus).
-        Un documento cuenta como producción UTB cuando alguna de sus afiliaciones registradas en Scopus menciona a la UTB, sin depender de ninguna lista de profesores.
+        Un documento cuenta como producción UTB cuando alguna de sus afiliaciones registradas en Scopus menciona a la UTB, sin depender de ninguna lista de profesores. Los indicadores por docente (H-index, CNA, IRC) están en la página <a href="docentes.html" style="color:#fff;font-weight:700">Docentes</a>.
       </p>
     </div>
     <div class="year-filter-wrap">
@@ -1381,6 +1381,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
     <a class="nav-link" href="#sec-areas" style="--nav-clr:#F6AE2D"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><rect x='1' y='1' width='6' height='6' rx='1'/><rect x='9' y='1' width='6' height='6' rx='1'/><rect x='1' y='9' width='6' height='6' rx='1'/><rect x='9' y='9' width='6' height='6' rx='1'/></svg> Áreas</a>
     <a class="nav-link" href="#sec-impact" style="--nav-clr:#F26419"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><path d='M9 1 3 9h5l-1 6 7-9H9z'/></svg> Impacto</a>
     <a class="nav-link" href="#sec-metodo" style="--nav-clr:#86BBD8"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><rect x='2' y='1' width='12' height='14' rx='1'/><rect x='4' y='5' width='8' height='1.5' rx='0.5' fill='white'/><rect x='4' y='8' width='8' height='1.5' rx='0.5' fill='white'/><rect x='4' y='11' width='5' height='1.5' rx='0.5' fill='white'/></svg> Metodología</a>
+    <a class="nav-link" href="docentes.html" style="--nav-clr:#2F4858"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><circle cx='8' cy='5' r='3'/><path d='M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z'/></svg> Docentes ↗</a>
     <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Cambiar tema">
       <span class="theme-track"><span class="theme-thumb"></span></span>
       <span id="themeLbl">🌙 Oscuro</span>
@@ -2337,7 +2338,7 @@ DOCENTES_HTML = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>UTB · Docentes — Indicadores individuales (USO INTERNO)</title>
+<title>UTB · Docentes — Indicadores individuales</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 <style>
@@ -2387,6 +2388,16 @@ tbody tr:hover td{background:#F8FAFC}
 .meth li{margin:5px 0 5px 18px}
 .small{font-size:11.5px;color:#64748B}
 .pv th,.pv td{font-size:11.5px;padding:5px 7px}
+.pf{position:relative}
+.pf-btn{min-width:210px;text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:center;background:#fff;border:1px solid #CBD5E1;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;color:#1E293B}
+.pf-panel{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:80;width:340px;background:#fff;border:1px solid #CBD5E1;border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:10px}
+.pf-panel.open{display:block}
+.pf-panel input[type=text]{width:100%;padding:6px 9px;border:1px solid #CBD5E1;border-radius:7px;font-size:13px;margin-bottom:7px}
+.pf-acts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:7px}
+.pf-list{max-height:260px;overflow:auto;border-top:1px solid #E2E8F0;padding-top:4px}
+.pf-list label{display:flex;gap:7px;align-items:center;font-size:12.5px;font-weight:400;color:#1E293B;text-transform:none;letter-spacing:0;margin:0;padding:3px 2px;cursor:pointer}
+.pf-list label:hover{background:#F1F5F9}
+.pf-sub{font-size:11px;color:#64748B;margin-top:6px}
 .pv .yr{background:#EEF3F8;border-left:2px solid #CBD5E1}
 .pv td.fx,.pv th.fx{position:sticky;left:0;background:#fff;z-index:2;text-align:left;min-width:230px}
 .pv th.fx{background:#F8FAFC;z-index:3}
@@ -2394,11 +2405,11 @@ tbody tr:hover td{background:#F8FAFC}
 </head>
 <body>
 <header>
-  <span class="badge">USO INTERNO · NO PUBLICAR</span>
+  <a class="badge" href="index.html" style="text-decoration:none">← Dashboard institucional</a>
   <h1>Docentes — indicadores individuales de producción e impacto</h1>
   <p>Vista por docente de la lista de planta con ID de Scopus. Datos de Scopus al <b>__ACTU__</b>, desde __START_YEAR__.
-  Esta página contiene nombres, H-index y rankings individuales: está pensada para Investigaciones y Dirección, no para publicarse.
-  La producción institucional de la UTB está en <code>index.html</code> y <b>no depende</b> de esta lista.</p>
+  Muestra los indicadores individuales (H-index, CNA, IRC) calculados con todos los documentos de cada docente en Scopus.
+  La producción institucional de la UTB está en el <a href="index.html" style="color:#fff;font-weight:700">dashboard institucional</a> y <b>no depende</b> de esta lista.</p>
 </header>
 
 <div class="ctrl">
@@ -2418,8 +2429,19 @@ tbody tr:hover td{background:#F8FAFC}
       <option value="q">Scimago JR 2025</option><option value="qc">CiteScore 2025</option>
     </select>
   </div>
-  <div><label>Escuela (de la lista)</label><select id="schSel" onchange="S.school=this.value;render()"></select></div>
-  <div><label>Buscar docente</label><input type="text" id="qBox" placeholder="Nombre…" oninput="S.q=this.value.toLowerCase();render()"></div>
+  <div><label>Escuela (de la lista)</label><select id="schSel" onchange="S.school=this.value;drawProfList();render()"></select></div>
+  <div class="pf" id="pf"><label>Docentes</label>
+    <button class="pf-btn" id="pfBtn" onclick="togglePanel(event)"><span id="pfLbl">Todos</span><span>▾</span></button>
+    <div class="pf-panel" id="pfPanel" onclick="event.stopPropagation()">
+      <input type="text" id="pfQ" placeholder="Buscar por nombre…" oninput="drawProfList()">
+      <div class="pf-acts">
+        <button class="btn" onclick="pfSelect('vis')">Marcar visibles</button>
+        <button class="btn" onclick="pfSelect('none')">Quitar todos</button>
+      </div>
+      <div class="pf-list" id="pfList"></div>
+      <div class="pf-sub">Sin ninguno marcado se muestran todos los docentes (de la escuela elegida).</div>
+    </div>
+  </div>
 </div>
 
 <main>
@@ -2478,7 +2500,7 @@ Chart.register(ChartDataLabels);
 Chart.defaults.set('plugins.datalabels',{display:false});
 Chart.defaults.font.family = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
 
-const S = {years:new Set(), aff:'any', src:'q', school:'ALL', q:''};
+const S = {years:new Set(), aff:'any', src:'q', school:'ALL', profs:new Set()};
 const charts = {};
 function mk(id,cfg){ if(charts[id]) charts[id].destroy(); charts[id]=new Chart(document.getElementById(id),cfg); }
 
@@ -2497,6 +2519,30 @@ function setAff(v){
   render();
 }
 
+// ── Filtro de docentes (selección múltiple) ─────────────────────────────
+const _nrm = t=>(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function togglePanel(ev){ ev.stopPropagation(); document.getElementById('pfPanel').classList.toggle('open'); }
+document.addEventListener('click',()=>document.getElementById('pfPanel').classList.remove('open'));
+function visProfs(){
+  const q=_nrm(document.getElementById('pfQ').value);
+  return D.professors.filter(f=>(S.school==='ALL'||f.school===S.school) && (!q||_nrm(f.name).includes(q)))
+    .sort((a,b)=>a.name.localeCompare(b.name,'es'));
+}
+function drawProfList(){
+  document.getElementById('pfList').innerHTML = visProfs().map(f=>
+    `<label><input type="checkbox" ${S.profs.has(f.id)?'checked':''} onchange="pfToggle('${f.id}',this.checked)"> ${f.name}</label>`).join('')
+    || '<div class="small" style="padding:6px">Sin coincidencias</div>';
+}
+function pfLabel(){
+  const n=S.profs.size, el=document.getElementById('pfLbl');
+  el.textContent = n===0 ? 'Todos' : n===1 ? (D.professors.find(f=>S.profs.has(f.id))||{}).name : n+' docentes';
+}
+function pfToggle(id,on){ if(on) S.profs.add(id); else S.profs.delete(id); pfLabel(); render(); }
+function pfSelect(mode){
+  if(mode==='none') S.profs.clear(); else visProfs().forEach(f=>S.profs.add(f.id));
+  drawProfList(); pfLabel(); render();
+}
+
 function selPapers(aid){
   return (D.prof_papers[aid]||[]).map(e=>[e,D.papers[e]])
     .filter(([e,p])=>p && S.years.has(String(p.y)) && (S.aff==='any' || p.u===1));
@@ -2506,7 +2552,7 @@ function hIndex(c){ c=[...c].sort((a,b)=>b-a); let h=0; c.forEach((x,i)=>{ if(x>
 function buildRows(){
   const med = D.med[S.aff==='any' ? 'all' : 'utb'];
   return D.professors
-    .filter(f=>(S.school==='ALL'||f.school===S.school) && (!S.q || f.name.toLowerCase().includes(S.q)))
+    .filter(f=>(S.school==='ALL'||f.school===S.school) && (S.profs.size===0 || S.profs.has(f.id)))
     .map(f=>{
       const sp = selPapers(f.id); if(!sp.length) return null;
       const ps = sp.map(x=>x[1]);
@@ -2631,6 +2677,7 @@ function drawPivot(){
 (function init(){
   const schools=[...new Set(D.professors.map(p=>p.school))].sort();
   document.getElementById('schSel').innerHTML='<option value="ALL">Todas</option>'+schools.map(s=>`<option>${s}</option>`).join('');
+  drawProfList(); pfLabel();
   setYears('2021-2025');
 })();
 </script>
@@ -2660,14 +2707,13 @@ print(f"   Producción por afiliación UTB: {by_year['ALL']['kpis']['n_docs']} d
 
 # ─── DOCENTES.HTML (capa interna; requiere la lista de planta) ────────────────
 if payload_doc is not None:
-    INTERNAL_DIR.mkdir(parents=True, exist_ok=True)
     doc_html = (DOCENTES_HTML
         .replace("__DATA_DOC__",   json.dumps(payload_doc, ensure_ascii=False, separators=(",",":")))
         .replace("__START_YEAR__", str(START_YEAR))
         .replace("__ACTU__",       str(actu)))
-    doc_path = INTERNAL_DIR / "docentes.html"
+    doc_path = OUT_DIR / "docentes.html"
     doc_path.write_text(doc_html, encoding="utf-8")
-    print(f"✅  Vista de docentes (INTERNA) → {doc_path}  ({doc_path.stat().st_size//1024} KB)")
+    print(f"✅  Vista de docentes → {doc_path}  ({doc_path.stat().st_size//1024} KB)")
     print(f"   Docentes: {len(payload_doc['professors'])} · Documentos: {len(payload_doc['papers'])}")
 else:
     print("ℹ️  Capa de docentes omitida (sin lista de planta o PUBLIC_BUILD=1).")

@@ -43,7 +43,7 @@ jobs:
 
       # 4. Ejecutar el script generador del dashboard
       - name: Generar dashboard
-        # PUBLIC_BUILD=1: solo la capa institucional (index.html); la vista de docentes es interna
+        # PUBLIC_BUILD=1: solo la capa institucional (index.html); docentes.html se genera en local y se sube con publicar.sh
         env:
           PUBLIC_BUILD: '1'
         run: python build_dashboard.py
