@@ -179,6 +179,7 @@ print(f"  Unión de exports: {len(df)} documentos únicos "
 if HAS_ROSTER and len(faculty_ids):
     def _ids_of(frame):
         m = {}
+        frame = frame[pd.to_numeric(frame["Year"], errors="coerce") >= START_YEAR]   # solo el periodo analizado
         for e, a in zip(frame["EID"], frame["Author(s) ID"].fillna("")):
             for i in str(a).split(";"):
                 i = i.strip()
@@ -556,6 +557,20 @@ HTML = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>UTB Scopus Dashboard</title>
+<script>
+// Aviso visible si algo falla (en vez de dejar la página en blanco sin explicación)
+(function(){
+  function banner(msg){
+    var b=document.getElementById('errBanner');
+    if(!b){ b=document.createElement('div'); b.id='errBanner';
+      b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:9999;background:#B91C1C;color:#fff;padding:10px 16px;font:13px/1.4 system-ui,sans-serif';
+      (document.body||document.documentElement).appendChild(b); }
+    b.textContent=msg;
+  }
+  window.addEventListener('error',function(e){ banner('Error en la página: '+(e.message||'desconocido')+(e.lineno?' (línea '+e.lineno+')':'')); });
+  window.addEventListener('load',function(){ if(typeof Chart==='undefined') banner('No se pudo cargar la librería de gráficos (Chart.js). Revisa la conexión a internet y recarga.'); });
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 <style>
@@ -588,16 +603,6 @@ body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
 .hero-title span{color:#F6AE2D}
 .hero-desc{font-size:13.5px;line-height:1.8;color:rgba(255,255,255,.75);max-width:620px}
 .hero-desc strong{color:rgba(255,255,255,.95)}
-/* Year / source filter in hero */
-.year-filter-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;padding-top:4px}
-.year-filter-label{font-size:11px;font-weight:700;text-transform:uppercase;
-  letter-spacing:.8px;color:rgba(246, 174, 45,.99)}
-#yearFilter,#srcFilter{
-  appearance:none;background:#2F4858 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2386BBD8' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
-  border:1.5px solid rgba(134,187,216,.4);border-radius:8px;
-  color:#fff;font-size:14px;font-weight:600;padding:8px 36px 8px 14px;
-  cursor:pointer;min-width:110px;transition:border-color .15s}
-#yearFilter:hover,#srcFilter:hover{border-color:rgba(134,187,216,.75)}
 /* ── KPI STRIP ────────────────────────────────────────────────── */
 .kpi-strip{margin-bottom:24px;max-width:1180px;margin:-32px auto 0;padding:0 72px;position:relative;z-index:10}
 .kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:13px}
@@ -621,6 +626,12 @@ body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
 .kpi-val{font-size:38px;font-weight:800;line-height:1;color:#0F172A}
 .kpi-val.sm{font-size:26px}
 .kpi-sub{font-size:10.5px;color:#94A3B8;margin-top:5px}
+@media(max-width:900px){
+  .nav-bar{position:relative}
+  .nav-inner{padding:0 16px}
+  .fbar{padding:6px 16px 10px}
+  .section{padding:36px 20px}
+}
 /* ── BARRA DE FILTROS (dentro de la barra fija) ────────────────── */
 .fbar{max-width:1180px;margin:0 auto;padding:6px 60px 10px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;
   border-top:1px solid #EEF1F5}
