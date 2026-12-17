@@ -582,27 +582,34 @@ body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
      background:#F0F4F9;color:#1E293B;-webkit-font-smoothing:antialiased}
 /* ── HERO ─────────────────────────────────────────────────────── */
 .hero{
-  background:linear-gradient(140deg,#0B1A25 0%,#1C3448 38%,#2F4858 68%,#1E3040 100%);
-  padding:52px 72px 76px;position:relative;overflow:hidden;color:#fff}
+  background:linear-gradient(135deg,#F3F8FC 0%,#D6E9F2 38%,#A7D2E4 70%,#F5D7A3 130%);
+  padding:52px 72px 76px;position:relative;overflow:hidden;color:#203888}
 .hero::before{content:'';position:absolute;inset:0;pointer-events:none;
-  background-image:url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23fff' fill-opacity='0.018'%3E%3Ccircle cx='20' cy='20' r='1.5'/%3E%3C/g%3E%3C/svg%3E")}
+  background-image:url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23203888' fill-opacity='0.035'%3E%3Ccircle cx='20' cy='20' r='1.5'/%3E%3C/g%3E%3C/svg%3E")}
 .hero::after{content:'';position:absolute;bottom:-80px;right:0;pointer-events:none;
   width:640px;height:420px;
-  background:radial-gradient(ellipse at right bottom,rgba(242,100,25,.18) 0%,rgba(246,174,45,.10) 38%,transparent 68%)}
+  background:radial-gradient(ellipse at right bottom,rgba(225,156,102,.30) 0%,rgba(245,215,163,.35) 38%,transparent 68%)}
 .hero-deco{position:absolute;right:0;top:0;bottom:0;width:58%;
-  pointer-events:none;z-index:1;overflow:hidden}
+  pointer-events:none;z-index:1;overflow:hidden;color:#518DDD}
 .hero-deco svg{width:100%;height:100%;display:block}
 .hero-inner{position:relative;z-index:2;max-width:1180px;margin:0 auto;
   display:flex;align-items:flex-start;justify-content:space-between;gap:32px;flex-wrap:wrap}
 .hero-text{flex:1;min-width:280px}
 .hero-badge{display:inline-flex;align-items:center;gap:7px;
-  background:#F6AE2D;color:#1A2A35;
+  background:#203888;color:#fff;
   border-radius:999px;padding:5px 16px;font-size:11.5px;font-weight:700;
   letter-spacing:.4px;margin-bottom:18px}
-.hero-title{font-size:36px;font-weight:800;letter-spacing:-1px;line-height:1.1;margin-bottom:14px}
-.hero-title span{color:#F6AE2D}
-.hero-desc{font-size:13.5px;line-height:1.8;color:rgba(255,255,255,.75);max-width:620px}
-.hero-desc strong{color:rgba(255,255,255,.95)}
+.hero-title{font-size:36px;font-weight:800;letter-spacing:-1px;line-height:1.1;margin-bottom:14px;color:#203888}
+.hero-title span{color:#E19C66}
+.hero-desc{font-size:13.5px;line-height:1.8;color:rgba(32,56,136,.82);max-width:620px}
+.hero-desc strong{color:#203888}
+[data-theme="dark"] .hero{background:linear-gradient(140deg,#0B1A25 0%,#16264A 45%,#203888 100%);color:#fff}
+[data-theme="dark"] .hero::before{background-image:url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23fff' fill-opacity='0.018'%3E%3Ccircle cx='20' cy='20' r='1.5'/%3E%3C/g%3E%3C/svg%3E")}
+[data-theme="dark"] .hero-deco{color:#A7D2E4}
+[data-theme="dark"] .hero-badge{background:#F5D7A3;color:#203888}
+[data-theme="dark"] .hero-title{color:#fff}
+[data-theme="dark"] .hero-desc{color:rgba(255,255,255,.78)}
+[data-theme="dark"] .hero-desc strong{color:#fff}
 /* ── KPI STRIP ────────────────────────────────────────────────── */
 .kpi-strip{margin-bottom:24px;max-width:1180px;margin:-32px auto 0;padding:0 72px;position:relative;z-index:10}
 .kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:13px}
@@ -615,23 +622,18 @@ body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
 .kpi-stripe-lbl{font-size:9px;font-weight:700;text-transform:uppercase;
   letter-spacing:.7px;color:rgba(255,255,255,.9);line-height:1.3;white-space:normal;}
 .kpi-body{padding:14px 18px 12px;}
-.kpi-card:nth-child(1){--ac:#33658A;animation-delay:.04s}
-.kpi-card:nth-child(2){--ac:#2F4858;animation-delay:.08s}
-.kpi-card:nth-child(3){--ac:#2F4858;animation-delay:.12s}
-.kpi-card:nth-child(4){--ac:#33658A;animation-delay:.16s}
-.kpi-card:nth-child(5){--ac:#F26419;animation-delay:.20s}
-.kpi-card:nth-child(6){--ac:#0891B2;animation-delay:.24s}
+.kpi-card:nth-child(1){--ac:#518DDD;animation-delay:.04s}
+.kpi-card:nth-child(2){--ac:#203888;animation-delay:.08s}
+.kpi-card:nth-child(3){--ac:#203888;animation-delay:.12s}
+.kpi-card:nth-child(4){--ac:#518DDD;animation-delay:.16s}
+.kpi-card:nth-child(5){--ac:#E19C66;animation-delay:.20s}
+.kpi-card:nth-child(6){--ac:#518DDD;animation-delay:.24s}
+.kpi-card:nth-child(5) .kpi-stripe,.kpi-card:nth-child(5) .kpi-stripe-lbl{color:#203888}
 .kpi-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;
   color:#94A3B8;margin-bottom:5px}
 .kpi-val{font-size:38px;font-weight:800;line-height:1;color:#0F172A}
 .kpi-val.sm{font-size:26px}
 .kpi-sub{font-size:10.5px;color:#94A3B8;margin-top:5px}
-@media(max-width:900px){
-  .nav-bar{position:relative}
-  .nav-inner{padding:0 16px}
-  .fbar{padding:6px 16px 10px}
-  .section{padding:36px 20px}
-}
 /* ── BARRA DE FILTROS (dentro de la barra fija) ────────────────── */
 .fbar{max-width:1180px;margin:0 auto;padding:6px 60px 10px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;
   border-top:1px solid #EEF1F5}
@@ -639,11 +641,11 @@ body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
 .fl{font-size:10px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.6px}
 .chips{display:flex;flex-wrap:wrap;gap:4px}
 .chip{border:1.5px solid #CBD5E1;background:#fff;border-radius:14px;padding:2px 9px;font-size:11.5px;font-weight:600;color:#475569;cursor:pointer;user-select:none}
-.chip.on{background:#33658A;border-color:#33658A;color:#fff}
+.chip.on{background:#518DDD;border-color:#518DDD;color:#fff}
 .fbtn{border:1.5px solid #CBD5E1;background:#fff;border-radius:8px;padding:3px 10px;font-size:11.5px;font-weight:600;color:#334155;cursor:pointer;font-family:inherit}
 .fbtn:hover{border-color:#94A3B8}
 .fsel,.pf-panel select{border:1.5px solid #CBD5E1;border-radius:8px;padding:4px 8px;font-size:12px;background:#fff;color:#1E293B;font-family:inherit}
-.fsum{margin-left:auto;font-size:11.5px;font-weight:700;color:#33658A}
+.fsum{margin-left:auto;font-size:11.5px;font-weight:700;color:#518DDD}
 .pf{position:relative}
 .pf-btn{min-width:170px;display:flex;justify-content:space-between;gap:8px;align-items:center;background:#fff;border:1.5px solid #CBD5E1;border-radius:8px;padding:3px 10px;font-size:12px;cursor:pointer;color:#1E293B;font-family:inherit}
 .pf-panel{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:80;width:350px;background:#fff;border:1px solid #CBD5E1;border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:10px}
@@ -659,10 +661,10 @@ body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
 /* ── SECCIÓN DOCENTES ─────────────────────────────────────────── */
 .seg{display:inline-flex;border:1.5px solid #CBD5E1;border-radius:8px;overflow:hidden}
 .seg button{border:0;background:#fff;padding:5px 12px;font-size:12px;font-weight:600;color:#475569;cursor:pointer;font-family:inherit}
-.seg button.on{background:#2F4858;color:#fff}
+.seg button.on{background:#203888;color:#fff}
 .d-aff{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .d-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
-.d-kpi{background:#fff;border-radius:12px;padding:12px 16px;border-top:4px solid #33658A;box-shadow:0 2px 12px rgba(15,23,42,.07)}
+.d-kpi{background:#fff;border-radius:12px;padding:12px 16px;border-top:4px solid #518DDD;box-shadow:0 2px 12px rgba(15,23,42,.07)}
 .d-kpi b{display:block;font-size:26px;font-weight:800;color:#0F172A;line-height:1.15}
 .d-kpi span{font-size:11px;color:#64748B}
 .d-tw{max-height:560px;overflow:auto;border:1px solid #E2E8F0;border-radius:10px}
@@ -676,7 +678,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
 .d-tw td.fx,.d-tw th.fx{position:sticky;left:0;background:#fff;z-index:3;text-align:left;min-width:230px}
 .d-tw th.fx{background:#F8FAFC;z-index:4}
 .cat{display:inline-block;min-width:34px;border-radius:6px;padding:1px 8px;font-size:11.5px;font-weight:800;color:#fff}
-.c3{background:#2F4858}.c2{background:#33658A}.c1{background:#86BBD8;color:#0F172A}.c0{background:#E2E8F0;color:#64748B}
+.c3{background:#203888}.c2{background:#518DDD}.c1{background:#A7D2E4;color:#0F172A}.c0{background:#E2E8F0;color:#64748B}
 .catcards{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .catcard{flex:1;min-width:150px;border-radius:10px;padding:10px 14px;color:#fff}
 .catcard b{font-size:28px;display:block;line-height:1.1}
@@ -684,11 +686,11 @@ body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
 [data-theme="dark"] .fl,[data-theme="dark"] .small,[data-theme="dark"] .pf-sub{color:#94A3B8}
 [data-theme="dark"] .chip,[data-theme="dark"] .fbtn,[data-theme="dark"] .fsel,[data-theme="dark"] .pf-btn,[data-theme="dark"] .pf-panel,
 [data-theme="dark"] .pf-panel select,[data-theme="dark"] .pf-panel input[type=text],[data-theme="dark"] .seg button{background:#1E293B;color:#E2E8F0;border-color:#475569}
-[data-theme="dark"] .chip.on{background:#33658A;border-color:#33658A;color:#fff}
-[data-theme="dark"] .seg button.on{background:#33658A}
+[data-theme="dark"] .chip.on{background:#518DDD;border-color:#518DDD;color:#fff}
+[data-theme="dark"] .seg button.on{background:#518DDD}
 [data-theme="dark"] .pf-list label{color:#E2E8F0}
 [data-theme="dark"] .pf-list label:hover{background:#334155}
-[data-theme="dark"] .fsum{color:#86BBD8}
+[data-theme="dark"] .fsum{color:#A7D2E4}
 [data-theme="dark"] .d-kpi{background:#1E293B}
 [data-theme="dark"] .d-kpi b{color:#F1F5F9}
 [data-theme="dark"] .d-tw{border-color:#334155}
@@ -705,16 +707,16 @@ body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
 .nav-inner{max-width:1180px;margin:0 auto;padding:0 60px;
   display:flex;gap:2px;overflow-x:auto;align-items:center;min-height:52px}
 .nav-link{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;font-size:10px;font-weight:600;
-  color:#fff;text-decoration:none;white-space:nowrap;border-radius:20px;margin:0 2px;
+  color:var(--nav-fg,#fff);text-decoration:none;white-space:nowrap;border-radius:20px;margin:0 2px;
   transition:opacity .15s,box-shadow .15s,transform .1s;letter-spacing:.1px;border:none;
-  background:var(--nav-clr,#33658A);opacity:.68;}
+  background:var(--nav-clr,#518DDD);opacity:.68;}
 .nav-link:hover{opacity:1;box-shadow:0 3px 12px rgba(0,0,0,.22);transform:translateY(-1px)}
 .nav-link.active{opacity:1;box-shadow:0 3px 14px rgba(0,0,0,.25)}
 /* ── SECTIONS ─────────────────────────────────────────────────── */
 .section{padding:52px 72px;max-width:1180px;margin:0 auto;scroll-margin-top:120px}
 .section-hd{margin-bottom:28px}
 .section-eye{display:inline-flex;align-items:center;gap:5px;
-  background:var(--sec-clr,#33658A);color:#fff;
+  background:var(--sec-clr,#518DDD);color:var(--sec-fg,#fff);
   font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;
   padding:3px 11px;border-radius:999px;margin-bottom:10px;}
 .section-title{font-size:22px;font-weight:800;color:#0F172A;letter-spacing:-.4px}
@@ -736,8 +738,8 @@ body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px}
 /* ── NOTE BOXES ───────────────────────────────────────────────── */
 .note{border-radius:9px;padding:13px 17px;font-size:13px;line-height:1.7;margin-bottom:18px}
-.note-y{background:#FEFCE8;border-left:10px solid #F6AE2D;color:#78350F}
-.note-b{background:#E8F3FA;border-left:10px solid #33658A;color:#2F4858}
+.note-y{background:#FEFCE8;border-left:10px solid #F5D7A3;color:#78350F}
+.note-b{background:#E8F3FA;border-left:10px solid #518DDD;color:#203888}
 .note-s{background:#F8FAFC;border-left:10px solid #64748B;color:#334155}
 .note ul{margin-left:16px;margin-top:6px}.note li{margin:4px 0}
 /* ── CREDITS ──────────────────────────────────────────────────── */
@@ -768,9 +770,9 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
 .sec-divider-gems{display:flex;gap:6px;padding:0 14px;align-items:center}
 .sec-divider-gems span{width:6px;height:6px;border-radius:1px;
   transform:rotate(45deg);display:inline-block}
-.sec-divider-gems span:nth-child(1){background:#F6AE2D;opacity:.5}
-.sec-divider-gems span:nth-child(2){background:#F26419;opacity:.7}
-.sec-divider-gems span:nth-child(3){background:#F6AE2D;opacity:.5}
+.sec-divider-gems span:nth-child(1){background:#F5D7A3;opacity:.5}
+.sec-divider-gems span:nth-child(2){background:#E19C66;opacity:.7}
+.sec-divider-gems span:nth-child(3){background:#F5D7A3;opacity:.5}
 /* ── DARK MODE ─────────────────────────────────────────────────── */
 [data-theme="dark"]{color-scheme:dark}
 [data-theme="dark"] body{background:#0F172A;color:#E2E8F0}
@@ -778,9 +780,9 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
   box-shadow:0 3px 20px rgba(0,0,0,.4)}
 [data-theme="dark"] .card:hover{box-shadow:0 10px 40px rgba(0,0,0,.55)}
 [data-theme="dark"] .nav-bar{background:rgba(15,23,42,.96);border-color:rgba(255,255,255,.08)}
-[data-theme="dark"] .nav-link{color:#fff;opacity:.6}
-[data-theme="dark"] .nav-link:hover{opacity:1;color:#fff}
-[data-theme="dark"] .nav-link.active{opacity:1;color:#fff}
+[data-theme="dark"] .nav-link{color:var(--nav-fg,#fff);opacity:.6}
+[data-theme="dark"] .nav-link:hover{opacity:1;color:var(--nav-fg,#fff)}
+[data-theme="dark"] .nav-link.active{opacity:1;color:var(--nav-fg,#fff)}
 [data-theme="dark"] .kpi-card{background:#1E293B;box-shadow:0 6px 28px rgba(0,0,0,.35)}
 [data-theme="dark"] .kpi-body{background:#1E293B}
 [data-theme="dark"] .kpi-stripe-lbl{color:rgba(255,255,255,.9)}
@@ -789,11 +791,11 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
 [data-theme="dark"] .kpi-lbl{color:#94A3B8}
 [data-theme="dark"] .section-title{color:#F1F5F9}
 [data-theme="dark"] .section-sub{color:#94A3B8}
-[data-theme="dark"] .section-eye:not([style*="color:#2F4858"]){color:#fff}
+[data-theme="dark"] .section-eye:not([style*="color:#203888"]){color:#fff}
 [data-theme="dark"] .card-title{color:#E2E8F0}
 [data-theme="dark"] .card-note{background:#0F172A;color:#64748B}
-[data-theme="dark"] .note-y{background:#2D1D02;border-color:#F6AE2D;color:#FDE68A}
-[data-theme="dark"] .note-b{background:#0D1E2C;border-color:#33658A;color:#BAE6FD}
+[data-theme="dark"] .note-y{background:#2D1D02;border-color:#F5D7A3;color:#FDE68A}
+[data-theme="dark"] .note-b{background:#0D1E2C;border-color:#518DDD;color:#BAE6FD}
 [data-theme="dark"] .note-s{background:#1E293B;border-color:#475569;color:#94A3B8}
 [data-theme="dark"] hr.div{border-color:rgba(255,255,255,.08)}
 [data-theme="dark"] .zerv{color:#334155}
@@ -805,14 +807,14 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
   transition:border-color .2s,background .2s,box-shadow .2s;flex-shrink:0;
   font-family:inherit;align-self:center;font-size:13px;font-weight:600}
 .theme-btn:hover{border-color:#93C5FD;background:#E8F3FA;box-shadow:0 2px 10px rgba(37,99,235,.1)}
-.theme-track{display:inline-block;width:34px;height:19px;background:#86BBD8;
+.theme-track{display:inline-block;width:34px;height:19px;background:#A7D2E4;
   border-radius:10px;position:relative;transition:background .25s;flex-shrink:0}
 .theme-thumb{position:absolute;top:2.5px;left:2.5px;width:14px;height:14px;
   background:#fff;border-radius:50%;transition:transform .25s cubic-bezier(.4,0,.2,1);
   box-shadow:0 1px 4px rgba(0,0,0,.18)}
 [data-theme="dark"] .theme-btn{border-color:#334155;color:#94A3B8;background:#1E293B}
-[data-theme="dark"] .theme-btn:hover{border-color:#33658A;background:#0D1E2C;box-shadow:0 2px 10px rgba(59,130,246,.15)}
-[data-theme="dark"] .theme-track{background:#33658A}
+[data-theme="dark"] .theme-btn:hover{border-color:#518DDD;background:#0D1E2C;box-shadow:0 2px 10px rgba(59,130,246,.15)}
+[data-theme="dark"] .theme-track{background:#518DDD}
 [data-theme="dark"] .theme-thumb{transform:translateX(15px)}
 /* ── KPI ICON ─────────────────────────────────────────────────── */
 .kpi-icon{display:flex;align-items:center;opacity:.92;transition:transform .2s}
@@ -820,16 +822,16 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
 /* ── BACK TO TOP ──────────────────────────────────────────────── */
 .back-top{
   position:fixed;bottom:28px;right:28px;width:44px;height:44px;
-  border-radius:50%;background:#2F4858;color:#fff;border:none;
+  border-radius:50%;background:#203888;color:#fff;border:none;
   font-size:18px;font-weight:800;cursor:pointer;
   box-shadow:0 4px 20px rgba(29,78,216,.35);
   opacity:0;transform:translateY(10px);
   transition:opacity .22s,transform .22s,background .15s;
   z-index:999;display:flex;align-items:center;justify-content:center}
 .back-top.visible{opacity:1;transform:translateY(0)}
-.back-top:hover{background:#1E40AF;box-shadow:0 6px 28px rgba(29,78,216,.45)}
-[data-theme="dark"] .back-top{background:#33658A;box-shadow:0 4px 20px rgba(59,130,246,.35)}
-[data-theme="dark"] .back-top:hover{background:#33658A}
+.back-top:hover{background:#203888;box-shadow:0 6px 28px rgba(29,78,216,.45)}
+[data-theme="dark"] .back-top{background:#518DDD;box-shadow:0 4px 20px rgba(59,130,246,.35)}
+[data-theme="dark"] .back-top:hover{background:#518DDD}
 /* ── ANIMATIONS ───────────────────────────────────────────────── */
 @keyframes riseIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
 /* ── RESPONSIVE ───────────────────────────────────────────────── */
@@ -841,6 +843,12 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
 @media(max-width:580px){
   .hero-title{font-size:26px}.kpi-grid{grid-template-columns:repeat(2,1fr)}
   .grid-2{grid-template-columns:1fr}}
+@media(max-width:900px){
+  .nav-bar{position:relative}
+  .nav-inner{padding:0 16px}
+  .fbar{padding:6px 16px 10px}
+  .section{padding:36px 20px}
+}
 /* ── RICH CHART TOOLTIPS ──────────────────────────────────────── */
 .ch-tt{
   position:fixed;z-index:9999;pointer-events:none;
@@ -861,13 +869,13 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
 .ch-tt .tt-row:last-child{border-bottom:none}
 .tt-q{flex-shrink:0;font-size:8px;font-weight:700;padding:2px 4px;
   border-radius:3px;color:#fff;margin-top:2px;line-height:1.3}
-.tt-q.Q1{background:#2F4858}.tt-q.Q2{background:#33658A}
-.tt-q.Q3{background:#F6AE2D}.tt-q.Q4{background:#F26419}
+.tt-q.Q1{background:#203888}.tt-q.Q2{background:#518DDD}
+.tt-q.Q3{background:#F5D7A3}.tt-q.Q4{background:#E19C66}
 .tt-q.NoQ{background:#94A3B8}
 .tt-title{font-size:9.5px;color:#1e293b;line-height:1.4}
 .tt-jrnl{font-size:8.5px;color:#64748B;margin-top:1px}
 .tt-more{text-align:center;color:#94A3B8;font-size:8.5px;padding-top:5px}
-[data-theme="dark"] .ch-tt{background:#1E293B;border-color:#334155;color:#86BBD8}
+[data-theme="dark"] .ch-tt{background:#1E293B;border-color:#334155;color:#A7D2E4}
 [data-theme="dark"] .ch-tt .tt-hdr{color:#F1F5F9;border-color:#334155}
 [data-theme="dark"] .ch-tt .tt-row{border-color:#2D3F55}
 [data-theme="dark"] .tt-title{color:#F1F5F9}
@@ -882,79 +890,79 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
   <svg viewBox='0 0 620 380' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='xMidYMid slice'>
     <defs>
       <radialGradient id='hg1' cx='78%' cy='60%' r='40%'>
-        <stop offset='0%' stop-color='#F6AE2D' stop-opacity='0.20'/>
-        <stop offset='100%' stop-color='#F6AE2D' stop-opacity='0'/>
+        <stop offset='0%' stop-color='#F5D7A3' stop-opacity='0.20'/>
+        <stop offset='100%' stop-color='#F5D7A3' stop-opacity='0'/>
       </radialGradient>
       <radialGradient id='hg2' cx='80%' cy='65%' r='24%'>
-        <stop offset='0%' stop-color='#F26419' stop-opacity='0.15'/>
-        <stop offset='100%' stop-color='#F26419' stop-opacity='0'/>
+        <stop offset='0%' stop-color='#E19C66' stop-opacity='0.15'/>
+        <stop offset='100%' stop-color='#E19C66' stop-opacity='0'/>
       </radialGradient>
     </defs>
     <rect x='0' y='0' width='620' height='380' fill='url(#hg1)'/>
     <rect x='0' y='0' width='620' height='380' fill='url(#hg2)'/>
     <!-- Globe/knowledge arcs (honey bronze) -->
-    <circle cx='490' cy='220' r='222' fill='none' stroke='#F6AE2D' stroke-width='1.2' opacity='0.12'/>
-    <circle cx='490' cy='220' r='172' fill='none' stroke='#F6AE2D' stroke-width='0.8' opacity='0.10'/>
-    <circle cx='490' cy='220' r='122' fill='none' stroke='#F6AE2D' stroke-width='0.7' opacity='0.11'/>
-    <circle cx='490' cy='220' r='74' fill='#F6AE2D' opacity='0.08'/>
-    <circle cx='490' cy='220' r='38' fill='#F6AE2D' opacity='0.14'/>
+    <circle cx='490' cy='220' r='222' fill='none' stroke='#F5D7A3' stroke-width='1.2' opacity='0.12'/>
+    <circle cx='490' cy='220' r='172' fill='none' stroke='#F5D7A3' stroke-width='0.8' opacity='0.10'/>
+    <circle cx='490' cy='220' r='122' fill='none' stroke='#F5D7A3' stroke-width='0.7' opacity='0.11'/>
+    <circle cx='490' cy='220' r='74' fill='#F5D7A3' opacity='0.08'/>
+    <circle cx='490' cy='220' r='38' fill='#F5D7A3' opacity='0.14'/>
     <!-- Globe latitude/longitude grid (sky blue) -->
-    <ellipse cx='490' cy='220' rx='122' ry='30' fill='none' stroke='#86BBD8' stroke-width='0.6' opacity='0.20'/>
-    <ellipse cx='490' cy='220' rx='122' ry='72' fill='none' stroke='#86BBD8' stroke-width='0.5' opacity='0.15'/>
-    <ellipse cx='490' cy='220' rx='122' ry='110' fill='none' stroke='#86BBD8' stroke-width='0.4' opacity='0.10'/>
-    <line x1='490' y1='98' x2='490' y2='342' stroke='#86BBD8' stroke-width='0.6' opacity='0.16'/>
-    <line x1='368' y1='220' x2='612' y2='220' stroke='#86BBD8' stroke-width='0.6' opacity='0.16'/>
+    <ellipse cx='490' cy='220' rx='122' ry='30' fill='none' stroke='currentColor' stroke-width='0.6' opacity='0.20'/>
+    <ellipse cx='490' cy='220' rx='122' ry='72' fill='none' stroke='currentColor' stroke-width='0.5' opacity='0.15'/>
+    <ellipse cx='490' cy='220' rx='122' ry='110' fill='none' stroke='currentColor' stroke-width='0.4' opacity='0.10'/>
+    <line x1='490' y1='98' x2='490' y2='342' stroke='currentColor' stroke-width='0.6' opacity='0.16'/>
+    <line x1='368' y1='220' x2='612' y2='220' stroke='currentColor' stroke-width='0.6' opacity='0.16'/>
     <!-- Bar chart silhouette (bottom-left accent) -->
-    <rect x='28' y='272' width='18' height='88' fill='#F26419' opacity='0.28' rx='2'/>
-    <rect x='53' y='244' width='18' height='116' fill='#F26419' opacity='0.35' rx='2'/>
-    <rect x='78' y='210' width='18' height='150' fill='#F26419' opacity='0.41' rx='2'/>
-    <rect x='103' y='180' width='18' height='180' fill='#F6AE2D' opacity='0.33' rx='2'/>
-    <rect x='128' y='217' width='18' height='143' fill='#F26419' opacity='0.28' rx='2'/>
-    <rect x='153' y='254' width='18' height='106' fill='#F26419' opacity='0.23' rx='2'/>
+    <rect x='28' y='272' width='18' height='88' fill='#E19C66' opacity='0.28' rx='2'/>
+    <rect x='53' y='244' width='18' height='116' fill='#E19C66' opacity='0.35' rx='2'/>
+    <rect x='78' y='210' width='18' height='150' fill='#E19C66' opacity='0.41' rx='2'/>
+    <rect x='103' y='180' width='18' height='180' fill='#F5D7A3' opacity='0.33' rx='2'/>
+    <rect x='128' y='217' width='18' height='143' fill='#E19C66' opacity='0.28' rx='2'/>
+    <rect x='153' y='254' width='18' height='106' fill='#E19C66' opacity='0.23' rx='2'/>
     <!-- Citation network — hub node -->
-    <circle cx='280' cy='118' r='9' fill='#86BBD8' opacity='0.72'/>
-    <circle cx='280' cy='118' r='18' fill='none' stroke='#86BBD8' stroke-width='1' opacity='0.28'/>
+    <circle cx='280' cy='118' r='9' fill='currentColor' opacity='0.72'/>
+    <circle cx='280' cy='118' r='18' fill='none' stroke='currentColor' stroke-width='1' opacity='0.28'/>
     <!-- Satellite nodes -->
-    <circle cx='222' cy='76'  r='5.5' fill='#86BBD8' opacity='0.58'/>
-    <circle cx='336' cy='72'  r='5'   fill='#86BBD8' opacity='0.52'/>
-    <circle cx='364' cy='132' r='4.5' fill='#86BBD8' opacity='0.48'/>
-    <circle cx='320' cy='178' r='5'   fill='#86BBD8' opacity='0.52'/>
-    <circle cx='228' cy='170' r='4'   fill='#86BBD8' opacity='0.48'/>
-    <circle cx='186' cy='118' r='4'   fill='#86BBD8' opacity='0.44'/>
+    <circle cx='222' cy='76'  r='5.5' fill='currentColor' opacity='0.58'/>
+    <circle cx='336' cy='72'  r='5'   fill='currentColor' opacity='0.52'/>
+    <circle cx='364' cy='132' r='4.5' fill='currentColor' opacity='0.48'/>
+    <circle cx='320' cy='178' r='5'   fill='currentColor' opacity='0.52'/>
+    <circle cx='228' cy='170' r='4'   fill='currentColor' opacity='0.48'/>
+    <circle cx='186' cy='118' r='4'   fill='currentColor' opacity='0.44'/>
     <!-- Peripheral nodes -->
-    <circle cx='195' cy='52'  r='3'   fill='#F6AE2D' opacity='0.50'/>
-    <circle cx='383' cy='62'  r='3'   fill='#F26419' opacity='0.45'/>
-    <circle cx='407' cy='160' r='3.5' fill='#86BBD8' opacity='0.38'/>
-    <circle cx='347' cy='210' r='3'   fill='#F6AE2D' opacity='0.44'/>
-    <circle cx='170' cy='182' r='3'   fill='#86BBD8' opacity='0.38'/>
-    <circle cx='148' cy='96'  r='2.5' fill='#86BBD8' opacity='0.34'/>
+    <circle cx='195' cy='52'  r='3'   fill='#F5D7A3' opacity='0.50'/>
+    <circle cx='383' cy='62'  r='3'   fill='#E19C66' opacity='0.45'/>
+    <circle cx='407' cy='160' r='3.5' fill='currentColor' opacity='0.38'/>
+    <circle cx='347' cy='210' r='3'   fill='#F5D7A3' opacity='0.44'/>
+    <circle cx='170' cy='182' r='3'   fill='currentColor' opacity='0.38'/>
+    <circle cx='148' cy='96'  r='2.5' fill='currentColor' opacity='0.34'/>
     <!-- Hub edges -->
-    <line x1='280' y1='118' x2='222' y2='76'  stroke='#86BBD8' stroke-width='0.9' opacity='0.26'/>
-    <line x1='280' y1='118' x2='336' y2='72'  stroke='#86BBD8' stroke-width='0.9' opacity='0.26'/>
-    <line x1='280' y1='118' x2='364' y2='132' stroke='#86BBD8' stroke-width='0.9' opacity='0.26'/>
-    <line x1='280' y1='118' x2='320' y2='178' stroke='#86BBD8' stroke-width='0.9' opacity='0.26'/>
-    <line x1='280' y1='118' x2='228' y2='170' stroke='#86BBD8' stroke-width='0.9' opacity='0.26'/>
-    <line x1='280' y1='118' x2='186' y2='118' stroke='#86BBD8' stroke-width='0.9' opacity='0.26'/>
+    <line x1='280' y1='118' x2='222' y2='76'  stroke='currentColor' stroke-width='0.9' opacity='0.26'/>
+    <line x1='280' y1='118' x2='336' y2='72'  stroke='currentColor' stroke-width='0.9' opacity='0.26'/>
+    <line x1='280' y1='118' x2='364' y2='132' stroke='currentColor' stroke-width='0.9' opacity='0.26'/>
+    <line x1='280' y1='118' x2='320' y2='178' stroke='currentColor' stroke-width='0.9' opacity='0.26'/>
+    <line x1='280' y1='118' x2='228' y2='170' stroke='currentColor' stroke-width='0.9' opacity='0.26'/>
+    <line x1='280' y1='118' x2='186' y2='118' stroke='currentColor' stroke-width='0.9' opacity='0.26'/>
     <!-- Peripheral edges -->
-    <line x1='222' y1='76'  x2='195' y2='52'  stroke='#86BBD8' stroke-width='0.6' opacity='0.18'/>
-    <line x1='222' y1='76'  x2='148' y2='96'  stroke='#86BBD8' stroke-width='0.6' opacity='0.18'/>
-    <line x1='336' y1='72'  x2='383' y2='62'  stroke='#86BBD8' stroke-width='0.6' opacity='0.18'/>
-    <line x1='364' y1='132' x2='407' y2='160' stroke='#86BBD8' stroke-width='0.6' opacity='0.18'/>
-    <line x1='320' y1='178' x2='347' y2='210' stroke='#86BBD8' stroke-width='0.6' opacity='0.18'/>
-    <line x1='228' y1='170' x2='170' y2='182' stroke='#86BBD8' stroke-width='0.6' opacity='0.18'/>
-    <line x1='186' y1='118' x2='148' y2='96'  stroke='#86BBD8' stroke-width='0.6' opacity='0.18'/>
+    <line x1='222' y1='76'  x2='195' y2='52'  stroke='currentColor' stroke-width='0.6' opacity='0.18'/>
+    <line x1='222' y1='76'  x2='148' y2='96'  stroke='currentColor' stroke-width='0.6' opacity='0.18'/>
+    <line x1='336' y1='72'  x2='383' y2='62'  stroke='currentColor' stroke-width='0.6' opacity='0.18'/>
+    <line x1='364' y1='132' x2='407' y2='160' stroke='currentColor' stroke-width='0.6' opacity='0.18'/>
+    <line x1='320' y1='178' x2='347' y2='210' stroke='currentColor' stroke-width='0.6' opacity='0.18'/>
+    <line x1='228' y1='170' x2='170' y2='182' stroke='currentColor' stroke-width='0.6' opacity='0.18'/>
+    <line x1='186' y1='118' x2='148' y2='96'  stroke='currentColor' stroke-width='0.6' opacity='0.18'/>
     <!-- Rising trend line (dashed honey bronze) -->
     <polyline points='28,342 94,306 168,264 252,220 358,180 464,146 570,112'
-      fill='none' stroke='#F6AE2D' stroke-width='1.5' opacity='0.20' stroke-dasharray='5,8'/>
+      fill='none' stroke='#F5D7A3' stroke-width='1.5' opacity='0.20' stroke-dasharray='5,8'/>
     <!-- Scatter publication dots -->
-    <circle cx='64'  cy='180' r='2'   fill='#86BBD8' opacity='0.22'/>
-    <circle cx='100' cy='154' r='1.5' fill='#86BBD8' opacity='0.18'/>
-    <circle cx='132' cy='134' r='2'   fill='#86BBD8' opacity='0.18'/>
-    <circle cx='430' cy='86'  r='2'   fill='#F6AE2D' opacity='0.24'/>
-    <circle cx='460' cy='56'  r='1.5' fill='#86BBD8' opacity='0.18'/>
-    <circle cx='538' cy='90'  r='2'   fill='#F26419' opacity='0.20'/>
-    <circle cx='570' cy='58'  r='1.5' fill='#86BBD8' opacity='0.18'/>
-    <circle cx='594' cy='150' r='2'   fill='#86BBD8' opacity='0.18'/>
+    <circle cx='64'  cy='180' r='2'   fill='currentColor' opacity='0.22'/>
+    <circle cx='100' cy='154' r='1.5' fill='currentColor' opacity='0.18'/>
+    <circle cx='132' cy='134' r='2'   fill='currentColor' opacity='0.18'/>
+    <circle cx='430' cy='86'  r='2'   fill='#F5D7A3' opacity='0.24'/>
+    <circle cx='460' cy='56'  r='1.5' fill='currentColor' opacity='0.18'/>
+    <circle cx='538' cy='90'  r='2'   fill='#E19C66' opacity='0.20'/>
+    <circle cx='570' cy='58'  r='1.5' fill='currentColor' opacity='0.18'/>
+    <circle cx='594' cy='150' r='2'   fill='currentColor' opacity='0.18'/>
   </svg>
   </div>
   <div class="hero-inner">
@@ -1020,12 +1028,12 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
 <!-- NAV -->
 <nav class="nav-bar" id="navBar">
   <div class="nav-inner">
-    <a class="nav-link active" href="#sec-prod" style="--nav-clr:#33658A"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><rect x='1' y='11' width='3' height='4' rx='0.5'/><rect x='6.5' y='7' width='3' height='8' rx='0.5'/><rect x='12' y='3' width='3' height='12' rx='0.5'/></svg> Producción</a>
-    <a class="nav-link" href="#sec-calidad" style="--nav-clr:#2F4858" id="nav-calidad"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><path d='M8 1 15 4v5c0 4-3.1 6.4-7 7-3.9-.6-7-3-7-7V4z'/></svg> Calidad</a>
-    <a class="nav-link" href="#sec-areas" style="--nav-clr:#F6AE2D"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><rect x='1' y='1' width='6' height='6' rx='1'/><rect x='9' y='1' width='6' height='6' rx='1'/><rect x='1' y='9' width='6' height='6' rx='1'/><rect x='9' y='9' width='6' height='6' rx='1'/></svg> Áreas</a>
-    <a class="nav-link" href="#sec-impact" style="--nav-clr:#F26419"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><path d='M9 1 3 9h5l-1 6 7-9H9z'/></svg> Impacto</a>
-    <a class="nav-link" href="#sec-metodo" style="--nav-clr:#86BBD8"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><rect x='2' y='1' width='12' height='14' rx='1'/><rect x='4' y='5' width='8' height='1.5' rx='0.5' fill='white'/><rect x='4' y='8' width='8' height='1.5' rx='0.5' fill='white'/><rect x='4' y='11' width='5' height='1.5' rx='0.5' fill='white'/></svg> Metodología</a>
-    <a class="nav-link" data-prof href="#sec-docentes" style="--nav-clr:#2F4858"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><circle cx='8' cy='5' r='3'/><path d='M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z'/></svg> Docentes</a>
+    <a class="nav-link active" href="#sec-prod" style="--nav-clr:#518DDD"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><rect x='1' y='11' width='3' height='4' rx='0.5'/><rect x='6.5' y='7' width='3' height='8' rx='0.5'/><rect x='12' y='3' width='3' height='12' rx='0.5'/></svg> Producción</a>
+    <a class="nav-link" href="#sec-calidad" style="--nav-clr:#203888" id="nav-calidad"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><path d='M8 1 15 4v5c0 4-3.1 6.4-7 7-3.9-.6-7-3-7-7V4z'/></svg> Calidad</a>
+    <a class="nav-link" href="#sec-areas" style="--nav-clr:#F5D7A3;--nav-fg:#203888"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><rect x='1' y='1' width='6' height='6' rx='1'/><rect x='9' y='1' width='6' height='6' rx='1'/><rect x='1' y='9' width='6' height='6' rx='1'/><rect x='9' y='9' width='6' height='6' rx='1'/></svg> Áreas</a>
+    <a class="nav-link" href="#sec-impact" style="--nav-clr:#E19C66"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><path d='M9 1 3 9h5l-1 6 7-9H9z'/></svg> Impacto</a>
+    <a class="nav-link" href="#sec-metodo" style="--nav-clr:#A7D2E4;--nav-fg:#203888"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><rect x='2' y='1' width='12' height='14' rx='1'/><rect x='4' y='5' width='8' height='1.5' rx='0.5' fill='white'/><rect x='4' y='8' width='8' height='1.5' rx='0.5' fill='white'/><rect x='4' y='11' width='5' height='1.5' rx='0.5' fill='white'/></svg> Metodología</a>
+    <a class="nav-link" data-prof href="#sec-docentes" style="--nav-clr:#203888"><svg width='14' height='14' viewBox='0 0 16 16' fill='currentColor' aria-hidden='true'><circle cx='8' cy='5' r='3'/><path d='M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z'/></svg> Docentes</a>
     <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Cambiar tema">
       <span class="theme-track"><span class="theme-thumb"></span></span>
       <span id="themeLbl">🌙 Oscuro</span>
@@ -1066,7 +1074,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
 <!-- ══════════════════════════════════════════════════════════════ -->
 <section class="section" id="sec-prod">
   <div class="section-hd">
-    <div class="section-eye" style="--sec-clr:#33658A">Producción científica</div>
+    <div class="section-eye" style="--sec-clr:#518DDD">Producción científica</div>
     <h2 class="section-title">Producción General</h2>
     <p class="section-sub">
       Seguimiento de la producción científica con afiliación UTB registrada en Scopus,
@@ -1079,32 +1087,13 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
 
   <div class="card">
     <div class="card-hd">
-      <span><span class="card-dot" style="background:#33658A"></span>
+      <span><span class="card-dot" style="background:#518DDD"></span>
         <span class="card-title">Documentos por año — apilado por tipo</span></span>
       <span class="card-hd-right">
         <span class="card-note">Serie completa</span>
       </span>
     </div>
-    <div class="chart-wrap" style="height:250px"><canvas id="c-timeline"></canvas></div>
-  </div>
-
-  <div class="grid-2">
-    <div class="card">
-      <div class="card-hd">
-        <span><span class="card-dot" style="background:#33658A"></span>
-          <span class="card-title">Composición por tipo</span></span>
-        <span class="card-note" id="lbl-donut-type">ALL</span>
-      </div>
-      <div class="chart-wrap" style="height:200px"><canvas id="c-type-donut"></canvas></div>
-    </div>
-    <div class="card">
-      <div class="card-hd">
-        <span><span class="card-dot" style="background:#2F4858"></span>
-          <span class="card-title">Artículos en Q1 y Q2</span></span>
-        <span class="card-note" id="lbl-q1q2-mini">ALL</span>
-      </div>
-      <div class="chart-wrap" style="height:200px"><canvas id="c-q1q2-mini"></canvas></div>
-    </div>
+    <div class="chart-wrap" style="height:300px"><canvas id="c-timeline"></canvas></div>
   </div>
 </section>
 
@@ -1113,7 +1102,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
 <!-- ══════════════════════════════════════════════════════════════ -->
 <section class="section" id="sec-calidad">
   <div class="section-hd">
-    <div class="section-eye" style="--sec-clr:#2F4858">Calidad de revistas</div>
+    <div class="section-eye" style="--sec-clr:#203888">Calidad de revistas</div>
     <h2 class="section-title">Calidad de Publicaciones — <span id="src-lbl-quality">Scimago JR</span></h2>
     <p class="section-sub" id="src-desc-quality">
       El clasificador activo asigna cuartiles Q1–Q4 a las revistas según su impacto relativo
@@ -1130,7 +1119,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
 
   <div class="card">
     <div class="card-hd">
-      <span><span class="card-dot" style="background:#2F4858"></span>
+      <span><span class="card-dot" style="background:#203888"></span>
         <span class="card-title">Evolución de cuartiles por año — docs clasificados</span></span>
       <span class="card-hd-right">
         <span class="card-note">Serie completa</span>
@@ -1139,19 +1128,24 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
     <div class="chart-wrap" style="height:250px"><canvas id="c-q-trend"></canvas></div>
   </div>
 
-  <div class="grid-2" style="grid-template-columns:1fr">
+  <div class="grid-2">
     <div class="card">
       <div class="card-hd">
-        <span><span class="card-dot" style="background:#2F4858"></span>
+        <span><span class="card-dot" style="background:#518DDD"></span>
+          <span class="card-title">Composición por tipo de documento</span></span>
+        <span class="card-note" id="lbl-donut-type">ALL</span>
+      </div>
+      <div class="chart-wrap" style="height:230px"><canvas id="c-type-donut"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-hd">
+        <span><span class="card-dot" style="background:#203888"></span>
           <span class="card-title">Distribución de cuartiles</span></span>
         <span class="card-note" id="lbl-q-donut">ALL</span>
       </div>
-      <div class="chart-wrap" style="height:200px"><canvas id="c-q-donut"></canvas></div>
+      <div class="chart-wrap" style="height:230px"><canvas id="c-q-donut"></canvas></div>
     </div>
-    
   </div>
-
-  
 </section>
 
 <!-- ══════════════════════════════════════════════════════════════ -->
@@ -1173,7 +1167,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
 <!-- ══════════════════════════════════════════════════════════════ -->
 <section class="section" id="sec-areas">
   <div class="section-hd">
-    <div class="section-eye" style="--sec-clr:#F6AE2D">Áreas temáticas</div>
+    <div class="section-eye" style="--sec-clr:#F5D7A3;--sec-fg:#203888">Áreas temáticas</div>
     <h2 class="section-title">Áreas Temáticas — <span id="src-lbl-areas">Scimago JR</span></h2>
     <p class="section-sub" id="src-desc-areas">
       Distribución de los artículos por área temática según el clasificador activo.
@@ -1191,7 +1185,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
   <!-- Stacked bar: articles per area × quartile -->
   <div class="card">
     <div class="card-hd">
-      <span><span class="card-dot" style="background:#2F4858"></span>
+      <span><span class="card-dot" style="background:#203888"></span>
         <span class="card-title">Artículos por área — apilado por cuartil</span></span>
       <span class="card-hd-right">
         <span class="card-note" id="lbl-area-q">ALL</span>
@@ -1203,7 +1197,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
   <!-- % Q1 per area (traffic-light) -->
   <div class="card">
     <div class="card-hd">
-      <span><span class="card-dot" style="background:#33658A"></span>
+      <span><span class="card-dot" style="background:#518DDD"></span>
         <span class="card-title">% Artículos Q1 por área temática</span></span>
       <span class="card-hd-right">
         <span class="card-note" id="lbl-area-pct">ALL</span>
@@ -1225,7 +1219,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
 <!-- ══════════════════════════════════════════════════════════════ -->
 <section class="section" id="sec-impact">
   <div class="section-hd">
-    <div class="section-eye" style="--sec-clr:#F26419">Impacto y citas</div>
+    <div class="section-eye" style="--sec-clr:#E19C66;--sec-fg:#203888">Impacto y citas</div>
     <h2 class="section-title">Impacto y Visibilidad</h2>
     <p class="section-sub">
       Análisis de citas recibidas por los artículos UTB según Scopus. Las citas son acumuladas
@@ -1241,7 +1235,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
   <!-- Top papers citados -->
   <div class="card">
     <div class="card-hd">
-      <span><span class="card-dot" style="background:#2F4858"></span>
+      <span><span class="card-dot" style="background:#203888"></span>
         <span class="card-title">Top 15 artículos más citados</span></span>
       <span class="card-hd-right"><span class="card-note" id="lbl-top-papers">ALL</span></span>
     </div>
@@ -1252,7 +1246,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
   <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-top:16px;">
     <div class="card" style="margin-top:0">
       <div class="card-hd">
-        <span><span class="card-dot" style="background:#33658A"></span>
+        <span><span class="card-dot" style="background:#518DDD"></span>
           <span class="card-title">Top 15 revistas — artículos UTB</span></span>
         <span class="card-hd-right"><span class="card-note" id="lbl-top-journals">ALL</span></span>
       </div>
@@ -1260,7 +1254,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
     </div>
     <div class="card" style="margin-top:0">
       <div class="card-hd">
-        <span><span class="card-dot" style="background:#F6AE2D"></span>
+        <span><span class="card-dot" style="background:#F5D7A3"></span>
           <span class="card-title">Citas por cuartil</span></span>
         <span class="card-hd-right"><span class="card-note" id="lbl-cits-q">ALL</span></span>
       </div>
@@ -1271,7 +1265,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
   <!-- Impacto por área temática -->
   <div class="card">
     <div class="card-hd">
-      <span><span class="card-dot" style="background:#F26419"></span>
+      <span><span class="card-dot" style="background:#E19C66"></span>
         <span class="card-title">Impacto por área temática</span></span>
       <span class="card-hd-right">
         <select id="areaImpMetric" class="fsel" onchange="drawAreaImpact()">
@@ -1297,7 +1291,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
 <!-- ══════════════════════════════════════════════════════════════ -->
 <section class="section" id="sec-docentes" data-prof>
   <div class="section-hd">
-    <div class="section-eye" style="--sec-clr:#2F4858">Docentes</div>
+    <div class="section-eye" style="--sec-clr:#203888">Docentes</div>
     <h2 class="section-title">Indicadores por docente</h2>
     <p class="section-sub">
       Docentes de la lista de planta con ID de Scopus. Responde a los filtros de años, docentes y clasificador de la barra superior.
@@ -1317,7 +1311,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
   <div class="d-kpis" id="d-qkpis"></div>
 
   <div class="card">
-    <div class="card-hd"><span><span class="card-dot" style="background:#2F4858"></span><span class="card-title">Categorías por H-index</span></span></div>
+    <div class="card-hd"><span><span class="card-dot" style="background:#203888"></span><span class="card-title">Categorías por H-index</span></span></div>
     <p class="small" style="margin:-8px 0 12px">H-index con los documentos de los años y la afiliación seleccionados (citas acumuladas a la fecha del export).
        Clases: <b>C1</b> H 5–9 · <b>C2</b> H 10–12 · <b>C3</b> H ≥ 13. Para el periodo 2021–2025 use el atajo de la barra superior.</p>
     <div class="catcards" id="catCards"></div>
@@ -1329,9 +1323,10 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
     <div class="d-tw"><table id="bonTbl"></table></div>
   </div>
 
+  <div class="card"><div class="card-hd"><span class="card-title">Documentos por tipo</span></div><div class="chart-wrap" style="height:520px"><canvas id="dc-type"></canvas></div></div>
+  <div class="card"><div class="card-hd"><span class="card-title">Documentos por cuartil</span></div><div class="chart-wrap" style="height:520px"><canvas id="dc-q"></canvas></div></div>
+
   <div class="grid-2">
-    <div class="card"><div class="card-hd"><span class="card-title">Documentos por tipo</span></div><div class="chart-wrap" style="height:560px"><canvas id="dc-type"></canvas></div></div>
-    <div class="card"><div class="card-hd"><span class="card-title">Documentos por cuartil</span></div><div class="chart-wrap" style="height:560px"><canvas id="dc-q"></canvas></div></div>
     <div class="card"><div class="card-hd"><span class="card-title">H-index</span></div><div class="chart-wrap" style="height:560px"><canvas id="dc-h"></canvas></div></div>
     <div class="card"><div class="card-hd"><span class="card-title">Colaboración entre docentes (documentos en común)</span></div><div class="chart-wrap" style="height:560px"><canvas id="dc-pairs"></canvas></div></div>
     <div class="card"><div class="card-hd"><span class="card-title">CNA — citas normalizadas por antigüedad</span></div><div class="chart-wrap" style="height:560px"><canvas id="dc-cna"></canvas></div></div>
@@ -1339,7 +1334,7 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
   </div>
 
   <div class="card">
-    <div class="card-hd"><span><span class="card-dot" style="background:#33658A"></span><span class="card-title">Tabla pivot — documentos por docente, año y cuartil</span></span></div>
+    <div class="card-hd"><span><span class="card-dot" style="background:#518DDD"></span><span class="card-title">Tabla pivot — documentos por docente, año y cuartil</span></span></div>
     <p class="small" style="margin:-8px 0 12px">SC = artículo sin cuartil en el clasificador activo. Arts = artículos; Docs = todos los documentos.</p>
     <div class="d-tw"><table class="pv" id="pvTbl"></table></div>
   </div>
@@ -1362,45 +1357,31 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
 <!-- ══════════════════════════════════════════════════════════════ -->
 <section class="section" id="sec-metodo">
   <div class="section-hd">
-    <div class="section-eye" style="--sec-clr:#86BBD8;color:#2F4858!important">Metodología</div>
+    <div class="section-eye" style="--sec-clr:#A7D2E4;color:#203888!important">Metodología</div>
     <h2 class="section-title">Metodología y Notas</h2>
   </div>
 
   <div class="note note-b">
     <strong>Fuentes de datos:</strong>
     <ul>
-      <li>Export CSV de Scopus (EID, año, tipo, autores, ISSN) filtrado desde __START_YEAR__. <strong>Datos actualizados al __ACTU__</strong>: las cifras corresponden exclusivamente a las publicaciones presentes en el archivo de export descargado en esa fecha — no se actualizan en tiempo real.</li>
-            <li><strong>Scimago JR 2025</strong> — <em>Scimago Journal Rank</em>: cruce por ISSN
-          normalizado que asigna cuartil SJR (Q1–Q4) y área temática (27 grandes áreas) a cada
-          documento cuyo ISSN figure en el ranking. El SJR es un índice de prestigio que
-          pondera las citas según la influencia de la revista citante.</li>
-      <li><strong>CiteScore 2025</strong> (Elsevier/Scopus): cruce por ISSN que asigna
-          cuartil CiteScore (Q1–Q4) y sub-área ASJC (~180 categorías, más granulares que
-          Scimago) a cada documento indexado. CiteScore mide el promedio de citas por
-          documento en una ventana de cuatro años e incluye artículos, conferencias y
-          revisiones. Ambos clasificadores pueden alternarse desde el selector
-          <em>Clasificador</em> de la barra de filtros.</li>
+      <li><strong>Scopus (exports CSV).</strong> Se unen cuatro exports: uno por <strong>afiliación UTB</strong> y tres por <strong>ID de autor</strong> (AU-ID) de los docentes de la lista de planta. Los exports por AU-ID recuperan documentos cuya afiliación UTB quedó mal escrita o registrada bajo otra variante del nombre, y alimentan los indicadores individuales. Periodo: desde __START_YEAR__. <strong>Datos actualizados al __ACTU__</strong>: las cifras corresponden a lo presente en los archivos descargados en esa fecha; no se actualizan en tiempo real. Las citas son las acumuladas a esa fecha.</li>
+      <li><strong>Scimago JR 2025</strong> — <em>Scimago Journal Rank</em>: cruce por ISSN normalizado que asigna cuartil SJR (Q1–Q4) y área temática (27 grandes áreas) a cada documento cuyo ISSN figure en el ranking. El SJR es un índice de prestigio que pondera las citas según la influencia de la revista citante.</li>
+      <li><strong>CiteScore 2025</strong> (Elsevier/Scopus): cruce por ISSN que asigna cuartil CiteScore (Q1–Q4) y sub-área ASJC (~180 categorías, más granulares que Scimago). CiteScore mide el promedio de citas por documento en una ventana de cuatro años. Ambos clasificadores se alternan con el selector <em>Clasificador</em> de la barra de filtros.</li>
+      <li><strong>Lista de planta</strong> (docentes con ID de Scopus): se usa únicamente para la sección <em>Docentes</em> y para el filtro de docentes. Quien no figure en la lista, o no tenga ID de Scopus, no aparece allí aunque su producción sí cuente en las secciones institucionales.</li>
     </ul>
   </div>
 
   <div class="note note-y">
     <strong>Notas metodológicas:</strong>
     <ul>
-      <li><strong>Unidad de conteo:</strong> documentos únicos por <code>EID</code>. "Autores" cuenta identificadores de autor distintos cuya afiliación en el documento menciona a la UTB.</li>
-      <li><strong>Alcance de los datos:</strong> producción institucional por <strong>afiliación</strong>. Se unen dos exports de Scopus: uno por afiliación UTB y otro por ID de autor de profesores (que recupera documentos cuya afiliación UTB quedó mal escrita o registrada bajo otra variante del nombre). Un documento cuenta como producción UTB si Scopus lo devolvió por afiliación UTB o si alguna de sus afiliaciones menciona a la UTB (se toleran errores de escritura como "Tenologica de Bolivar" o "Bolvar"; se excluye "Universidad Simón Bolívar"). Esto incluye documentos firmados por estudiantes, colaboradores, personal administrativo o exprofesores, siempre que declaren la UTB: es la misma definición que usan Scopus y SciVal. No depende de listas de docentes; por eso este tablero no muestra rankings ni indicadores individuales.</li>
-      <li><strong>Filtros:</strong> los años y los docentes elegidos en la barra superior recalculan todas las secciones. Con docentes seleccionados, las secciones institucionales muestran los documentos con afiliación UTB firmados por esos docentes. Las series por año (documentos por año, tendencia de cuartiles) siguen mostrando todos los años.</li>
-      <li><strong>Validación:</strong> el conteo anual coincide con el que reporta Elsevier (SciVal) para la UTB. Las diferencias del último año se deben a la fecha de corte de cada fuente.</li>
-      
-      
-      <li><strong>Cuartiles:</strong> aplican a cualquier tipo de documento cuyo ISSN figure
-          en el clasificador activo (artículos, conferencias en series indexadas, etc.).
-          Los documentos sin coincidencia de ISSN aparecen como "No Q" / SC (sin cuartil).</li>
-      <li><strong>Áreas múltiples:</strong> si una revista pertenece a varias áreas del
-          clasificador activo, el artículo se contabiliza en cada área (doble conteo
-          intencional). Scimago JR maneja 27 áreas amplias; CiteScore usa ~180 sub-áreas
-          ASJC, por lo que el gráfico de áreas varía notablemente entre clasificadores.</li>
-      <li><strong>% Q1 / Q1+Q2:</strong> calculado sobre documentos con cuartil asignado
-          en la fuente activa (excluye "No Q" / SC).</li>
+      <li><strong>Producción UTB:</strong> un documento cuenta si Scopus lo devolvió por afiliación UTB o si alguna de sus afiliaciones menciona a la UTB (se toleran errores de escritura como "Tenologica de Bolivar" o "Bolvar"; se excluyen "Universidad Simón Bolívar" y "Colegio Mayor de Bolívar"). Incluye documentos de estudiantes, colaboradores, personal administrativo o exprofesores que declaren la UTB: es la definición que usan Scopus y SciVal.</li>
+      <li><strong>Unidad de conteo:</strong> documentos únicos por <code>EID</code>. "Autores UTB" cuenta identificadores de autor distintos cuya afiliación en el documento menciona a la UTB.</li>
+      <li><strong>Filtros:</strong> los años y los docentes elegidos en la barra superior recalculan todas las secciones, y el contador muestra cuántos documentos quedan. Con docentes (o una escuela) seleccionados, las secciones institucionales muestran los documentos con afiliación UTB firmados por esos docentes. Las series por año (documentos por año, evolución de cuartiles) siguen mostrando todos los años. Sin docentes seleccionados se muestra toda la producción UTB.</li>
+      <li><strong>Validación:</strong> el conteo anual de la producción UTB coincide con el que reporta Elsevier (SciVal), con diferencias de pocos documentos por año; en el último año la diferencia depende de la fecha de corte de cada fuente.</li>
+      <li><strong>Cuartiles:</strong> aplican a cualquier tipo de documento cuyo ISSN figure en el clasificador activo (artículos, conferencias en series indexadas, etc.). Los documentos sin coincidencia de ISSN aparecen como "No Q" / SC (sin cuartil). <strong>% Q1 y % Q1+Q2</strong> se calculan sobre los documentos con cuartil asignado en la fuente activa (se excluyen los "No Q").</li>
+      <li><strong>Áreas múltiples:</strong> si una revista pertenece a varias áreas del clasificador activo, el documento se contabiliza en cada una (doble conteo intencional). Scimago JR maneja 27 áreas amplias; CiteScore usa ~180 sub-áreas ASJC, por lo que los gráficos de áreas varían notablemente entre clasificadores.</li>
+      <li><strong>Impacto:</strong> las citas son las acumuladas desde la publicación hasta la fecha del export. <strong>CNA</strong> (citas normalizadas por antigüedad) es el promedio de citas ÷ (año actual − año de publicación + 1). <strong>IRC</strong> (impacto relativo al corpus) es el promedio de citas ÷ la mediana de citas de los documentos del mismo año y tipo; vale 1 cuando se está en la mediana. En <em>Impacto por área</em> la mediana es la de la producción UTB; en la sección <em>Docentes</em>, la del corpus de los docentes de la lista. Ninguno equivale al FWCI de Scopus.</li>
+      <li><strong>Docentes:</strong> el <strong>H-index</strong> es el mayor h tal que el docente tiene h documentos con al menos h citas, con todos los tipos de documento (con o sin cuartil), dentro de los años elegidos. La afiliación "Cualquiera" cuenta todos sus documentos aunque los haya firmado bajo otra institución; "Solo afiliación UTB" cuenta los que declaran la UTB (afecta solo a esa sección; sirve para cotejar con los cálculos de Investigaciones). Categorías: <strong>C1</strong> H 5–9, <strong>C2</strong> H 10–12, <strong>C3</strong> H ≥ 13. Con el atajo 2021–2025 se obtiene el periodo de referencia. Las diferencias de una o dos citas con otros reportes pueden deberse a la fecha de corte.</li>
     </ul>
   </div>
 
@@ -1412,12 +1393,12 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
   </div>
 
   <a class="card" href="tables.xlsx" style="display:flex;align-items:center;gap:18px;
-    text-decoration:none;color:inherit;border-left:4px solid #2F4858">
+    text-decoration:none;color:inherit;border-left:4px solid #203888">
     <svg width='36' height='36' viewBox='0 0 16 16' fill='currentColor' style='opacity:.25;flex-shrink:0' aria-hidden='true'><rect x='1' y='8' width='3' height='7' rx='0.5'/><rect x='6.5' y='4' width='3' height='11' rx='0.5'/><rect x='12' y='1' width='3' height='14' rx='0.5'/></svg>
     <div>
       <div style="font-weight:700;color:#0F172A;margin-bottom:3px">Tablas de datos (Excel)</div>
       <div style="font-size:13px;color:#64748B">
-        Archivo <code>tables.xlsx</code> con el listado de documentos UTB y resúmenes por año, para auditoría y reportes.
+        Archivo <code>tables.xlsx</code> con el listado de documentos UTB y resúmenes por año (con los clasificadores Scimago y CiteScore), para auditoría y reportes.
       </div>
     </div>
   </a>
@@ -1444,8 +1425,8 @@ const D = __DATA_JSON__;
 
 // ── PALETTE ─────────────────────────────────────────────────────
 const C = {
-  Article:'#33658A', Conference:'#F26419', Review:'#2F4858', Other:'#86BBD8',
-  Q1:'#2F4858', Q2:'#33658A', Q3:'#F6AE2D', Q4:'#F26419', 'No Q':'#86BBD8',
+  Article:'#518DDD', Conference:'#E19C66', Review:'#203888', Other:'#A7D2E4',
+  Q1:'#203888', Q2:'#518DDD', Q3:'#F5D7A3', Q4:'#E19C66', 'No Q':'#A7D2E4',
 };
 const TYPE_LABELS = ['Article','Conference','Review','Other'];
 const Q_LABELS    = ['Q1','Q2','Q3','Q4','No Q'];
@@ -1459,6 +1440,29 @@ if(typeof ChartDataLabels !== 'undefined'){
   Chart.defaults.set('plugins.datalabels', { display: false });
 }
 Chart.defaults.font.family = FONT;
+// Barras: un solo criterio en toda la página. Esquinas redondeadas (RB px); en las apiladas se
+// redondean solo los extremos del conjunto, no cada segmento.
+const RB = 4;
+function _stackRadius(ctx){
+  const ds=ctx.chart.data.datasets, i=ctx.dataIndex, k=ctx.datasetIndex;
+  const vis=[]; ds.forEach((d,j)=>{ if(ctx.chart.isDatasetVisible(j) && (d.data[i]||0)>0) vis.push(j); });
+  if(!vis.includes(k)) return 0;
+  const first=vis[0]===k, last=vis[vis.length-1]===k;
+  return {topLeft:first?RB:0, bottomLeft:first?RB:0, topRight:last?RB:0, bottomRight:last?RB:0};
+}
+// En modo oscuro el azul marino se aclara para que se distinga sobre el fondo oscuro
+const _DARKMAP = {'#203888':'#8FA8F0'};
+function _mapC(c,dark){ return Array.isArray(c) ? c.map(x=>_mapC(x,dark)) : (dark && typeof c==='string' && _DARKMAP[c.toLowerCase()]) || c; }
+Chart.register({id:'utbStyle',
+  beforeUpdate(chart){
+    const dark = document.documentElement.getAttribute('data-theme')==='dark';
+    const stacked = chart.options.scales && ((chart.options.scales.x&&chart.options.scales.x.stacked)||(chart.options.scales.y&&chart.options.scales.y.stacked));
+    chart.data.datasets.forEach(ds=>{
+      if(ds._bg===undefined) ds._bg = ds.backgroundColor;
+      ds.backgroundColor = _mapC(ds._bg, dark);
+      if(chart.config.type==='bar'){ ds.borderRadius = stacked ? _stackRadius : RB; ds.borderSkipped = false; }
+    });
+  }});
 Chart.defaults.color = '#64748B';
 Chart.defaults.plugins.legend.labels.boxWidth = 11;
 Chart.defaults.plugins.legend.labels.padding  = 14;
@@ -1833,22 +1837,6 @@ function drawTypeDonut(){
   mkChart('c-type-donut', doughnut(TYPE_LABELS, vals, TYPE_LABELS.map(t=>C[t])));
 }
 
-// ── CHART 3: Q1+Q2 mini donut ───────────────────────────────────
-function drawQ1Q2Mini(){
-  const k   = SBY()[year].kpis;
-  const q1  = k.q1  || 0;
-  const q2  = (SBY()[year].quartiles['Q2']||0);
-  const q3  = (SBY()[year].quartiles['Q3']||0);
-  const q4  = (SBY()[year].quartiles['Q4']||0);
-  const noq = (SBY()[year].quartiles['No Q']||0);
-  label('lbl-q1q2-mini', year);
-  mkChart('c-q1q2-mini', doughnut(
-    ['Q1','Q2','Q3','Q4','No Q'],
-    [q1,q2,q3,q4,noq],
-    [C.Q1,C.Q2,C.Q3,C.Q4,C['No Q']]
-  ));
-}
-
 // ── CHART 4: QUARTILE TREND (fixed, all years) ──────────────────
 function drawQTrend(){
   const qt = SQT();
@@ -1903,7 +1891,7 @@ function drawAreaPct(){
     data:{labels, datasets:[{
       label:'% Q1', data:vals,
       backgroundColor: vals.map(v=>
-        v>=60?'#2F4858':v>=40?'#33658A':v>=20?'#F6AE2D':'#F26419'),
+        v>=60?'#203888':v>=40?'#518DDD':v>=20?'#F5D7A3':'#E19C66'),
       borderRadius:4, borderSkipped:false,
     }]},
     options:{
@@ -1939,10 +1927,11 @@ function renderImpactKpis(){
   if(!wrap) return;
   const fmt = n => n >= 1000 ? (n/1000).toFixed(1)+'k' : String(n);
   const title = (ik.top_paper_title||'—').slice(0,72) + (ik.top_paper_title && ik.top_paper_title.length>72?'…':'');
+  const _fg = clr => (clr==='#E19C66'||clr==='#F5D7A3'||clr==='#A7D2E4') ? '#203888' : '#fff';
   const IK_CARD_S = (clr,hdr,val,sub) =>
     `<div class="ik-card" style="flex:1;min-width:150px;border-radius:12px;overflow:hidden;`+
     `box-shadow:0 4px 24px rgba(15,23,42,.09);border:1px solid #E8EDF2;">`+
-    `<div style="background:${clr};color:#fff;padding:10px 16px;font-size:9px;font-weight:700;`+
+    `<div style="background:${clr};color:${_fg(clr)};padding:10px 16px;font-size:9px;font-weight:700;`+
     `text-transform:uppercase;letter-spacing:1.1px;">${hdr}</div>`+
     `<div class="ik-body">`+
     `<div class="ik-val">${val}</div>`+
@@ -1951,16 +1940,16 @@ function renderImpactKpis(){
   const IK_CARD_L = (clr,hdr,val,sub) =>
     `<div class="ik-card" style="flex:2;min-width:240px;border-radius:12px;overflow:hidden;`+
     `box-shadow:0 4px 24px rgba(15,23,42,.09);border:1px solid #E8EDF2;">`+
-    `<div style="background:${clr};color:#fff;padding:10px 16px;font-size:9px;font-weight:700;`+
+    `<div style="background:${clr};color:${_fg(clr)};padding:10px 16px;font-size:9px;font-weight:700;`+
     `text-transform:uppercase;letter-spacing:1.1px;">${hdr}</div>`+
     `<div class="ik-body">`+
     `<div class="ik-val" style="font-size:17px;margin-bottom:8px;">${val}</div>`+
     `<div class="ik-cite" style="color:${clr};">${sub} citas</div>`+
     `</div></div>`;
   wrap.innerHTML =
-    IK_CARD_S('#2F4858','Total de citas recibidas',fmt(ik.total_citations||0),`${ik.n_papers||0} artículos · ${year}`) +
-    IK_CARD_S('#33658A','Promedio por artículo',ik.avg_citations||0,'citas por paper indexado') +
-    IK_CARD_L('#F26419','Artículo más citado',title,ik.top_paper_cited||0);
+    IK_CARD_S('#203888','Total de citas recibidas',fmt(ik.total_citations||0),`${ik.n_papers||0} artículos · ${year}`) +
+    IK_CARD_S('#518DDD','Promedio por artículo',ik.avg_citations||0,'citas por paper indexado') +
+    IK_CARD_L('#E19C66','Artículo más citado',title,ik.top_paper_cited||0);
 }
 
 function drawTopPapers(){
@@ -2114,7 +2103,6 @@ function drawCitsByQ(){
 function renderAll(){
   updateKPIs();
   drawTypeDonut();
-  drawQ1Q2Mini();
   drawQDonut();
   drawAreaQ();
   drawAreaPct();
@@ -2143,8 +2131,8 @@ function drawAreaImpact(){
   const sorted=[...rows].sort((a,b)=>b[m]-a[m]);
   mkChart('c-area-imp',{type:'bar',
     data:{labels:sorted.map(r=>r.name).reverse(),datasets:[{label:lab,data:sorted.map(r=>r[m]).reverse(),
-      backgroundColor: m==='irc' ? sorted.map(r=>r.irc>2?'rgba(8,145,178,.85)':r.irc>1?'rgba(6,182,212,.7)':'rgba(100,116,139,.55)').reverse()
-                       : (m==='cna' ? 'rgba(99,102,241,.75)' : '#F26419'),
+      backgroundColor: m==='irc' ? sorted.map(r=>r.irc>2?'rgba(32,56,136,.88)':r.irc>1?'rgba(81,141,221,.85)':'rgba(167,210,228,.95)').reverse()
+                       : (m==='cna' ? 'rgba(81,141,221,.85)' : '#E19C66'),
       borderRadius:4,borderSkipped:false}]},
     options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:420},layout:{padding:{right:48}},
       plugins:{legend:{display:false},
@@ -2211,14 +2199,14 @@ function pfSelect(mode){
 function pfSchool(v){ FS.school=v; applyFilters(); }
 
 // ── SECCIÓN DOCENTES (H-index, CNA, IRC, rankings, pivot) ─────────
-const CATS = [{k:'C3',min:13,max:1e9,lbl:'C3 · H ≥ 13',bg:'#2F4858'},
-              {k:'C2',min:10,max:12,lbl:'C2 · H 10–12',bg:'#33658A'},
-              {k:'C1',min:5,max:9,lbl:'C1 · H 5–9',bg:'#86BBD8'}];
+const CATS = [{k:'C3',min:13,max:1e9,lbl:'C3 · H ≥ 13',bg:'#203888'},
+              {k:'C2',min:10,max:12,lbl:'C2 · H 10–12',bg:'#518DDD'},
+              {k:'C1',min:5,max:9,lbl:'C1 · H 5–9',bg:'#A7D2E4'}];
 function catOf(h){ for(const c of CATS) if(h>=c.min && h<=c.max) return c.k; return ''; }
 const TYPES = ['Article','Conference','Review','Other'];
 const TYPE_ES = {Article:'Artículo',Conference:'Conferencia',Review:'Revisión',Other:'Otro'};
-const TYPE_C = {Article:'#33658A',Conference:'#F6AE2D',Review:'#2F4858',Other:'#C7CED6'};
-const QC = {Q1:'#2F4858',Q2:'#33658A',Q3:'#F6AE2D',Q4:'#F26419',SC:'#C7CED6'};
+const TYPE_C = {Article:'#518DDD',Conference:'#F5D7A3',Review:'#203888',Other:'#C7CED6'};
+const QC = {Q1:'#203888',Q2:'#518DDD',Q3:'#F5D7A3',Q4:'#E19C66',SC:'#C7CED6'};
 function setAff(v){
   DS.aff=v;
   document.querySelectorAll('#affSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
@@ -2309,16 +2297,16 @@ function drawTop(){
         backgroundColor:q==='NQ'?QC.SC:QC[q]})),{stacked:true,legend:true});
   const byH = topN(ROWS.filter(r=>r.h>0),'h');
   dBar('dc-h',byH.map(r=>shortN(r.name)).reverse(),[{label:'H-index',data:byH.map(r=>r.h).reverse(),
-        backgroundColor:byH.map(r=>r.cat==='C3'?'#2F4858':r.cat==='C2'?'#33658A':r.cat==='C1'?'#86BBD8':'#C7CED6').reverse(),borderRadius:4}],
+        backgroundColor:byH.map(r=>r.cat==='C3'?'#203888':r.cat==='C2'?'#518DDD':r.cat==='C1'?'#A7D2E4':'#C7CED6').reverse(),borderRadius:4}],
         {dl:{display:true,anchor:'end',align:'end',font:{size:10,weight:'700'},color:'#64748B'}});
   const byC = topN(ROWS.filter(r=>r.cna>0),'cna');
-  dBar('dc-cna',byC.map(r=>shortN(r.name)).reverse(),[{label:'CNA',data:byC.map(r=>r.cna).reverse(),backgroundColor:'rgba(99,102,241,.75)',borderRadius:4}],
-        {dl:{display:true,anchor:'end',align:'end',formatter:v=>v.toFixed(2),font:{size:10,weight:'600'},color:'#4F46E5'},xt:'citas / antigüedad (promedio)',
+  dBar('dc-cna',byC.map(r=>shortN(r.name)).reverse(),[{label:'CNA',data:byC.map(r=>r.cna).reverse(),backgroundColor:'rgba(81,141,221,.85)',borderRadius:4}],
+        {dl:{display:true,anchor:'end',align:'end',formatter:v=>v.toFixed(2),font:{size:10,weight:'600'},color:'#64748B'},xt:'citas / antigüedad (promedio)',
          tooltip:{callbacks:{label:c=>{const r=byC[byC.length-1-c.dataIndex];return [` CNA ${r.cna.toFixed(3)}`,` Documentos ${r.docs} · H ${r.h}`];}}}});
   const byI = topN(ROWS.filter(r=>r.irc>0),'irc');
   dBar('dc-irc',byI.map(r=>shortN(r.name)).reverse(),[{label:'IRC',data:byI.map(r=>r.irc).reverse(),
-        backgroundColor:byI.map(r=>r.irc>2?'rgba(8,145,178,.85)':r.irc>1?'rgba(6,182,212,.7)':'rgba(100,116,139,.55)').reverse(),borderRadius:4}],
-        {dl:{display:true,anchor:'end',align:'end',formatter:v=>v.toFixed(2),font:{size:10,weight:'600'},color:'#0E7490'},xt:'relativo a la mediana del corpus (1 = mediana)',
+        backgroundColor:byI.map(r=>r.irc>2?'rgba(32,56,136,.88)':r.irc>1?'rgba(81,141,221,.85)':'rgba(167,210,228,.95)').reverse(),borderRadius:4}],
+        {dl:{display:true,anchor:'end',align:'end',formatter:v=>v.toFixed(2),font:{size:10,weight:'600'},color:'#64748B'},xt:'relativo a la mediana del corpus (1 = mediana)',
          tooltip:{callbacks:{label:c=>{const r=byI[byI.length-1-c.dataIndex];return [` IRC ${r.irc.toFixed(3)}`,` Documentos ${r.docs} · H ${r.h}`];}}}});
   const nm = Object.fromEntries(ROWS.map(r=>[r.id,r.name])), byE={};
   ROWS.forEach(r=>r.eids.forEach(e=>{ (byE[e]=byE[e]||[]).push(r.id); }));
@@ -2326,7 +2314,7 @@ function drawTop(){
   Object.values(byE).forEach(a=>{ for(let i=0;i<a.length;i++) for(let j=i+1;j<a.length;j++){ const k=[a[i],a[j]].sort().join('|'); cnt[k]=(cnt[k]||0)+1; } });
   const pairs = Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,20);
   dBar('dc-pairs',pairs.map(([k])=>{const [a,b]=k.split('|'); return shortN(nm[a])+' — '+shortN(nm[b]);}).reverse(),
-       [{label:'Documentos en común',data:pairs.map(p=>p[1]).reverse(),backgroundColor:'#33658A',borderRadius:4}],
+       [{label:'Documentos en común',data:pairs.map(p=>p[1]).reverse(),backgroundColor:'#518DDD',borderRadius:4}],
        {dl:{display:true,anchor:'end',align:'end',font:{size:10,weight:'700'},color:'#64748B'}});
 }
 function drawPivot(){
@@ -2414,6 +2402,19 @@ out_html = (HTML
     .replace("__TOP_AREAS__",   str(TOP_AREAS))
     .replace("__AREA_H__",      str(area_h))
 )
+# Librerías de gráficos incrustadas en la página: no dependen de internet ni de un CDN
+# (evita páginas en blanco si el CDN falla o un bloqueador lo corta). Archivos en vendor/.
+_CDN_TAGS = [
+    ('<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>', "chart.umd.min.js"),
+    ('<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>', "chartjs-plugin-datalabels.min.js"),
+]
+for _tag, _fn in _CDN_TAGS:
+    _f = BASE_DIR / "vendor" / _fn
+    if _f.exists() and _tag in out_html:
+        _js = _f.read_text(encoding="utf-8").replace("</script", "<\\/script")
+        out_html = out_html.replace(_tag, "<script>" + _js + "</script>", 1)
+    else:
+        print(f"⚠️  vendor/{_fn} no encontrado: la página usará el CDN (necesita internet).")
 out_path = OUT_DIR / "index.html"
 out_path.write_text(out_html, encoding="utf-8")
 size_kb = out_path.stat().st_size // 1024
@@ -2433,7 +2434,7 @@ if HAS_ROSTER:
         return Alignment(horizontal=h, vertical=v, wrap_text=wrap)
     def _border_thin(sides="all"):
         thin = Side(style="thin", color="E2E8F0")
-        thick = Side(style="medium", color="86BBD8")
+        thick = Side(style="medium", color="A7D2E4")
         b = {"left": thin, "right": thin, "top": thin, "bottom": thin}
         if sides == "left_thick":  b["left"]  = thick
         if sides == "top_thick":   b["top"]   = thick
@@ -2443,7 +2444,7 @@ if HAS_ROSTER:
     HDR_FILL  = _fill("#F0F4F9")
     YR_FILLS  = [_fill("#E8F3FA"), _fill("#F0FDF4"), _fill("#FEF9C3"),
                  _fill("#FFF1F2"), _fill("#F5F3FF")]
-    Q_COLORS  = {"Q1":"2F4858","Q2":"33658A","Q3":"F6AE2D","Q4":"F26419","SC":"86BBD8"}
+    Q_COLORS  = {"Q1":"203888","Q2":"518DDD","Q3":"F5D7A3","Q4":"E19C66","SC":"A7D2E4"}
     TOT_FILL  = _fill("#F5F3FF")
     SCH_FILL  = _fill("#C8E3F2")
     ROW_EVEN  = _fill("#FAFBFC")
@@ -2511,7 +2512,7 @@ if HAS_ROSTER:
                 ws.merge_cells(start_row=sr, start_column=1, end_row=sr, end_column=TOTAL_COLS)
                 c = ws.cell(row=sr, column=1)
                 c.fill      = SCH_FILL
-                c.font      = _font(bold=True, color="2F4858", size=11)
+                c.font      = _font(bold=True, color="203888", size=11)
                 c.alignment = _align(h="left")
                 c.border    = _border_thin("top_thick")
 
@@ -2551,7 +2552,7 @@ if HAS_ROSTER:
                         cell.font = _font(bold=(sub_idx<4), color=Q_COLORS[q])
                     elif v == 0:
                         cell.value = "—"
-                        cell.font  = _font(color="86BBD8")
+                        cell.font  = _font(color="A7D2E4")
                     elif sub_idx == 5:
                         cell.font = _font(bold=True, color="4F46E5")
                     else:
@@ -2695,19 +2696,19 @@ school_papers_cs = _use_cs(school_papers.copy())
 # ── Sheet 1: Artículos UTB (SJR) ─────────────────────────────────────────────
 ws1 = tb.active
 ws1.title = "Artículos UTB (SJR)"
-_write_articulos_sheet(ws1, school_papers, "quartile", "SJR", "0D2158")
+_write_articulos_sheet(ws1, school_papers, "quartile", "SJR", "203888")
 
 # ── Sheet 2: Artículos UTB (CS) ──────────────────────────────────────────────
 ws1cs = tb.create_sheet("Artículos UTB (CS)")
-_write_articulos_sheet(ws1cs, school_papers, "quartile_cs", "CiteScore", "1E3A5F")
+_write_articulos_sheet(ws1cs, school_papers, "quartile_cs", "CiteScore", "518DDD")
 
 # ── Sheet 3: Resumen por año (SJR) ───────────────────────────────────────────
 ws2 = tb.create_sheet("Resumen por año (SJR)")
-_write_resumen_anio_sheet(ws2, school_papers, "2F4858")
+_write_resumen_anio_sheet(ws2, school_papers, "203888")
 
 # ── Sheet 4: Resumen por año (CS) ────────────────────────────────────────────
 ws2cs = tb.create_sheet("Resumen por año (CS)")
-_write_resumen_anio_sheet(ws2cs, school_papers_cs, "33658A")
+_write_resumen_anio_sheet(ws2cs, school_papers_cs, "518DDD")
 
 tables_path = OUT_DIR / "tables.xlsx"
 tb.save(tables_path)

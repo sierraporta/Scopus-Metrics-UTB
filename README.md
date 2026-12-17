@@ -22,6 +22,7 @@ requirements.txt              dependencias (pandas, numpy, openpyxl)
 configurar_git.sh, publicar.sh    conectar la carpeta con GitHub y publicar (ver "Publicar en GitHub")
 .gitignore                    excluye interno/, la lista de planta y la salida por docente
 
+vendor/                           Chart.js y su plugin de etiquetas (se incrustan en index.html: la página no necesita internet)
 exports/utb/                      1 export de Scopus por AFILIACIÓN UTB (si hay varios se usa el más reciente)
 exports/authors/                  3 exports por ID de autor de la planta (uno por consulta; se unen)
 scimagojr 2025.csv                cuartiles Scimago
