@@ -2337,30 +2337,39 @@ function shortN(s){ return s.length>30 ? s.slice(0,28)+'…' : s; }
 function dBar(id,labels,datasets,opts={}){
   mkChart(id,{type:'bar',data:{labels,datasets},options:{
     indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:300},
-    plugins:{legend:{display:!!opts.legend,position:'bottom'},tooltip:opts.tooltip||{}, datalabels:opts.dl||{display:false}},
+    plugins:{legend:{display:!!opts.legend,position:'bottom'},tooltip:opts.rows?{enabled:false,external:makeExternalTooltip(docPapers(opts.rows))}:(opts.tooltip||{}), datalabels:opts.dl||{display:false}},
     layout:{padding:{right:opts.dl?40:0}},
     scales:{x:{stacked:!!opts.stacked,grid:{color:'rgba(0,0,0,.05)'},title:{display:!!opts.xt,text:opts.xt||''}},
             y:{stacked:!!opts.stacked,grid:{display:false},ticks:{font:{size:10}}}}}});
 }
+// Ventana flotante con los documentos más recientes del docente (respeta años, afiliación y clasificador)
+function docPapers(rows){
+  return dp=>{
+    const r=rows[dp.dataIndex]; if(!r) return {label:'',papers:[],total:0};
+    const qk=QK();
+    const papers=selPapers(r.id).map(x=>x[1]).map(p=>({t:p.t.length>120?p.t.slice(0,117)+'…':p.t, j:p.s, y:p.y, q:p[qk], d:p.d}));
+    return {label:`${r.name} — H ${r.h} · ${r.docs} documentos`, papers, total:papers.length};
+  };
+}
 function drawTop(){
   const byDocs = topN(ROWS,'docs');
   const L = byDocs.map(r=>shortN(r.name)).reverse();
-  dBar('dc-type',L,TYPES.map(t=>({label:TYPE_ES[t],data:byDocs.map(r=>r[t]).reverse(),backgroundColor:TYPE_C[t]})),{stacked:true,legend:true});
+  dBar('dc-type',L,TYPES.map(t=>({label:TYPE_ES[t],data:byDocs.map(r=>r[t]).reverse(),backgroundColor:TYPE_C[t]})),{stacked:true,legend:true,rows:[...byDocs].reverse()});
   dBar('dc-q',L,['Q1','Q2','Q3','Q4','NQ'].map(q=>({label:q==='NQ'?'Sin cuartil':q,data:byDocs.map(r=>r[q]).reverse(),
-        backgroundColor:q==='NQ'?QC.SC:QC[q]})),{stacked:true,legend:true});
+        backgroundColor:q==='NQ'?QC.SC:QC[q]})),{stacked:true,legend:true,rows:[...byDocs].reverse()});
   const byH = topN(ROWS.filter(r=>r.h>0),'h');
   dBar('dc-h',byH.map(r=>shortN(r.name)).reverse(),[{label:'H-index',data:byH.map(r=>r.h).reverse(),
         backgroundColor:byH.map(r=>r.cat==='C3'?'#203888':r.cat==='C2'?'#518DDD':r.cat==='C1'?'#A7D2E4':'#C7CED6').reverse(),borderRadius:4}],
-        {dl:{display:true,anchor:'end',align:'end',font:{size:10,weight:'700'},color:'#64748B'}});
+        {dl:{display:true,anchor:'end',align:'end',font:{size:10,weight:'700'},color:'#64748B'},rows:[...byH].reverse()});
   const byC = topN(ROWS.filter(r=>r.cna>0),'cna');
   dBar('dc-cna',byC.map(r=>shortN(r.name)).reverse(),[{label:'CNA',data:byC.map(r=>r.cna).reverse(),backgroundColor:'rgba(81,141,221,.85)',borderRadius:4}],
         {dl:{display:true,anchor:'end',align:'end',formatter:v=>v.toFixed(2),font:{size:10,weight:'600'},color:'#64748B'},xt:'citas / antigüedad (promedio)',
-         tooltip:{callbacks:{label:c=>{const r=byC[byC.length-1-c.dataIndex];return [` CNA ${r.cna.toFixed(3)}`,` Documentos ${r.docs} · H ${r.h}`];}}}});
+         rows:[...byC].reverse()});
   const byI = topN(ROWS.filter(r=>r.irc>0),'irc');
   dBar('dc-irc',byI.map(r=>shortN(r.name)).reverse(),[{label:'IRC',data:byI.map(r=>r.irc).reverse(),
         backgroundColor:byI.map(r=>r.irc>2?'rgba(32,56,136,.88)':r.irc>1?'rgba(81,141,221,.85)':'rgba(167,210,228,.95)').reverse(),borderRadius:4}],
         {dl:{display:true,anchor:'end',align:'end',formatter:v=>v.toFixed(2),font:{size:10,weight:'600'},color:'#64748B'},xt:'relativo a la mediana del corpus (1 = mediana)',
-         tooltip:{callbacks:{label:c=>{const r=byI[byI.length-1-c.dataIndex];return [` IRC ${r.irc.toFixed(3)}`,` Documentos ${r.docs} · H ${r.h}`];}}}});
+         rows:[...byI].reverse()});
   const nm = Object.fromEntries(ROWS.map(r=>[r.id,r.name])), byE={};
   ROWS.forEach(r=>r.eids.forEach(e=>{ (byE[e]=byE[e]||[]).push(r.id); }));
   const cnt={};
