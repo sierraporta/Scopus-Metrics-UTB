@@ -658,6 +658,13 @@ body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
 .pf-list label:hover{background:#F1F5F9}
 .pf-sub,.small{font-size:11.5px;color:#64748B}
 .pf-sub{margin-top:6px}
+/* ── MAPA DE CALOR ── */
+.hm th,.hm td{padding:7px 10px;text-align:center;white-space:nowrap;border-bottom:1px solid #EEF1F5}
+.hm td.l,.hm th.l{text-align:left;position:sticky;left:0;background:#fff;z-index:1;min-width:230px}
+.hm td.c{font-weight:700;min-width:58px}
+.hm .off{opacity:.35}
+.hm tr.tot td{font-weight:800;border-top:2px solid #CBD5E1}
+[data-theme="dark"] .hm td.l,[data-theme="dark"] .hm th.l{background:#1E293B}
 /* ── SECCIÓN DOCENTES ─────────────────────────────────────────── */
 .seg{display:inline-flex;border:1.5px solid #CBD5E1;border-radius:8px;overflow:hidden}
 .seg button{border:0;background:#fff;padding:5px 12px;font-size:12px;font-weight:600;color:#475569;cursor:pointer;font-family:inherit}
@@ -1094,6 +1101,21 @@ hr.div{border:none;border-top:1px solid #E2E8F0;margin:8px 0 28px}
       </span>
     </div>
     <div class="chart-wrap" style="height:300px"><canvas id="c-timeline"></canvas></div>
+  </div>
+
+  <div class="card" data-prof>
+    <div class="card-hd">
+      <span><span class="card-dot" style="background:#518DDD"></span>
+        <span class="card-title">Producción por escuela y año — mapa de calor</span></span>
+      <span class="card-hd-right">
+        <select id="schHeatMode" class="fsel" onchange="drawSchoolHeat()">
+          <option value="n">Número de documentos</option>
+          <option value="pct">% del total de la escuela</option>
+        </select>
+      </span>
+    </div>
+    <p class="small" style="margin:-8px 0 12px">Documentos con afiliación UTB según la escuela de los docentes de la lista que los firman. Un documento firmado por docentes de varias escuelas cuenta en cada una; "Sin docente de la lista" agrupa los documentos sin ningún docente de planta. Responde al filtro de docentes y al clasificador; muestra todos los años (los no seleccionados aparecen atenuados).</p>
+    <div class="d-tw"><table id="schHeat" class="hm"></table></div>
   </div>
 </section>
 
@@ -2111,6 +2133,37 @@ function renderAll(){
   drawTopJournals();
   drawCitsByQ();
   drawAreaImpact();
+  drawSchoolHeat();
+}
+
+// ── MAPA DE CALOR: ESCUELA × AÑO ──────────────────────────────────
+function drawSchoolHeat(){
+  const tb=document.getElementById('schHeat'); if(!HAS_PROF||!tb) return;
+  const sch={}; D.prof.professors.forEach(f=>sch[f.id]=f.school);
+  const NONE='Sin docente de la lista', mode=document.getElementById('schHeatMode').value;
+  const cnt={}, ys=selYears();
+  basePapers(true).forEach(p=>{
+    const ss=new Set(p.p.map(a=>sch[a]).filter(Boolean)); if(!ss.size) ss.add(NONE);
+    ss.forEach(x=>{ const r=cnt[x]=cnt[x]||{}; r[p.y]=(r[p.y]||0)+1; });
+  });
+  const names=Object.keys(cnt).sort((a,b)=>(a===NONE)-(b===NONE) ||
+     Object.values(cnt[b]).reduce((x,y)=>x+y,0)-Object.values(cnt[a]).reduce((x,y)=>x+y,0));
+  if(!names.length){ tb.innerHTML=''; return; }
+  const tot=n=>Object.values(cnt[n]).reduce((x,y)=>x+y,0);
+  const val=(n,y)=>{ const v=cnt[n][y]||0; return mode==='pct' ? (tot(n)?v/tot(n)*100:0) : v; };
+  let mx=0; names.forEach(n=>ALLY.forEach(y=>{ mx=Math.max(mx,val(n,y)); }));
+  const col=v=>{ const t=mx?Math.min(v/mx,1):0, c=(a,b)=>Math.round(a+(b-a)*t);
+    return {bg:`rgb(${c(243,32)},${c(248,56)},${c(252,136)})`, fg:t>.5?'#fff':'#203888'}; };
+  const colT={}; ALLY.forEach(y=>{ colT[y]=names.reduce((a,n)=>a+(cnt[n][y]||0),0); });
+  let h='<thead><tr><th class="l">Escuela</th>'+ALLY.map(y=>`<th class="${ys.has(y)?'':'off'}">${y}</th>`).join('')+'<th>Total</th></tr></thead><tbody>';
+  names.forEach(n=>{
+    h+=`<tr><td class="l">${n}</td>`+ALLY.map(y=>{
+      const v=val(n,y), c=col(v), raw=cnt[n][y]||0;
+      return `<td class="c ${ys.has(y)?'':'off'}" style="background:${c.bg};color:${c.fg}" title="${raw} documentos">${raw?(mode==='pct'?v.toFixed(0)+'%':raw):'·'}</td>`;
+    }).join('')+`<td class="c">${tot(n)}</td></tr>`;
+  });
+  h+='<tr class="tot"><td class="l">Total (documentos únicos)</td>'+ALLY.map(y=>`<td class="${ys.has(y)?'':'off'}">${basePapers(true).filter(p=>String(p.y)===y).length}</td>`).join('')+`<td>${basePapers(true).length}</td></tr>`;
+  tb.innerHTML=h+'</tbody>';
 }
 
 // ── IMPACTO POR ÁREA TEMÁTICA ─────────────────────────────────────
